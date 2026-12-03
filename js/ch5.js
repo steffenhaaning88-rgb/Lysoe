@@ -126,7 +126,7 @@ function openBalloon(){
  const L=balLift(),ok=L>=g.balW,unit=g.bal==='hak'?'kg':'g';
  const flame=g.bal==='hak'?bal.hak:Math.max(0,(bal.t-g.tOut)/10),sz=g.bal==='hak'?1:.7+bal.v*.1;
  const ctrl=g.bal==='hak'?`<div class="stepper"><span>${tr('Brænder')}:</span><button data-act="bhak" data-d="-1">−</button><output>${bal.hak}</output><button data-act="bhak" data-d="1">+</button><span>${tr('hak')}</span></div>`
-  :`<div class="stepper"><span style="min-width:120px">${tr('Ballonens størrelse')}:</span>${[2,4,6].map(v=>`<button data-act="bvol" data-v="${v}" style="${bal.v===v?'background:#2d7dd2;color:#fff':''}">${v} m³</button>`).join('')}</div>
+  :`<div class="stepper"><span style="min-width:120px">${tr('Ballonens størrelse')}:</span>${[2,4,6].map(v=>`<button data-act="bvol" data-v="${v}" style="white-space:nowrap;${bal.v===v?'background:#2d7dd2;color:#fff':''}">${v} m³</button>`).join('')}</div>
    <div class="stepper"><span style="min-width:120px">${tr('Luften inde')}:</span><button data-act="btemp" data-d="-10">−</button><output>${fmt(bal.t)}</output><button data-act="btemp" data-d="10">+</button><span>°C</span></div>`;
  const eq=g.bal==='hak'?(S.grade>=3?`${bal.hak} × ${g.balStep} = ${L} kg`:`${tr('Løft')}: ${L} kg`):`${bal.v} × ${(bal.t-g.tOut)/10} × 100 = ${L} g`;
  openModal('balloon',`<h2>${tr('Ballonsonden')}</h2><p>${tr('Sonden vejer')} <b>${g.balW} ${unit}</b>. ${g.bal==='vol'?`${tr('Udenfor er der')} <b>${fmt(g.tOut)} °C</b>. ${tr('Hver m³ løfter 100 g for hver 10 grader, luften inde er varmere end ude.')}`:`${tr('Hvert hak på brænderen løfter')} <b>${g.balStep} kg</b>.`}</p>
