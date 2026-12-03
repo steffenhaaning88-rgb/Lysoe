@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Lysø – prototype</title>
+<style>
+/* VOICE: varm, nysgerrig feltforsker-notesbog
+   IDEA: en nordisk vulkanø set skråt oppefra, som en illustreret feltdagbog
+   PICTURE: selve spillet fylder hele skærmen; HUD som papirkort
+   COLOUR: sort lavasand, mos-grøn, havblå, accent varm orange (Pip og bål)
+   TYPE: systemfonte (ingen eksterne fonte = ingen sporing), store tal */
+:root{--paper:#fbf6ea;--ink:#1f2a2e;--mute:#5d6a6e;--sea:#2a6f97;--moss:#6fa35a;--acc:#e8833a;--good:#3fae5a;--warn:#f2c230;--bad:#e5533d;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a6f97;font:17px/1.4 "Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;touch-action:none}
+canvas#cv{position:fixed;inset:0;display:block;touch-action:none}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:8px 16px;background:var(--paper);color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.25)}
+button:focus-visible{outline:3px solid #ffd84a;outline-offset:2px}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+button[disabled]{opacity:.45;cursor:not-allowed}
+button.pri{background:var(--acc);color:#fff;font-weight:700}
+button.sm{min-height:36px;padding:4px 12px;font-size:15px}
+svg.i{width:24px;height:24px;vertical-align:-6px;flex:none}
+.hud{position:fixed;z-index:5;display:flex;gap:8px;pointer-events:none}
+.hud>*{pointer-events:auto}
+.panel{background:rgba(251,246,234,.94);border-radius:16px;padding:8px 12px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#tl{top:10px;left:10px;flex-direction:column;gap:6px;width:210px}
+.meter{display:flex;align-items:center;gap:8px;font-size:15px}
+.bar{flex:1;height:14px;border-radius:7px;background:#ddd5c4;overflow:hidden;border:2px solid #b9ad95}
+.bar i{display:block;height:100%;border-radius:5px;transition:width .3s}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#clock{font-weight:700}
+#tide{font-size:15px}
+#tr{top:10px;right:10px;align-items:flex-start}
+#compass{width:64px;height:64px;border-radius:50%;padding:0;background:var(--paper)}
+#mission{top:10px;left:50%;transform:translateX(-50%);max-width:min(440px,calc(100vw - 520px))}
+#mission .panel{border-left:6px solid var(--acc)}
+#mission b{display:block;font-size:13px;color:var(--mute);font-weight:600}
+#mission .goal{font-size:17px;font-weight:700}
+#mission .prog{font-size:15px;color:var(--mute)}
+#bl{bottom:10px;left:10px;flex-wrap:wrap;max-width:46vw}
+.chip{display:flex;align-items:center;gap:4px;font-weight:700;font-size:17px;padding:6px 10px}
+#br{bottom:10px;right:10px;flex-direction:column;align-items:flex-end}
+#pip{position:fixed;z-index:6;left:50%;bottom:12px;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));display:flex;gap:10px;align-items:flex-start;background:var(--paper);border-radius:18px;padding:12px 14px;box-shadow:0 6px 20px rgba(0,0,0,.35);border:3px solid #ffd84a}
+#pip[hidden]{display:none}
+#pip .who{font-weight:800;color:var(--acc)}
+#pip .txt{flex:1;font-size:18px}
+#pip .btns{display:flex;flex-direction:column;gap:6px}
+#toast{position:fixed;z-index:7;left:50%;top:96px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+#toast div{background:#1f2a2e;color:#fff;padding:8px 16px;border-radius:12px;font-weight:700;animation:tin .3s}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}}
+#buildbar{position:fixed;z-index:6;left:50%;bottom:12px;transform:translateX(-50%);width:min(620px,calc(100vw - 24px))}
+#buildbar[hidden]{display:none}
+#buildbar .types{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+#buildbar .types button.on{background:var(--moss);color:#fff}
+#buildbar .info{font-size:16px;margin:4px 0 8px}
+#buildbar .info .bad{color:var(--bad);font-weight:700}
+#buildbar .info .ok{color:#2b8a45;font-weight:700}
+#modal{position:fixed;inset:0;z-index:20;background:rgba(10,25,35,.55);display:flex;align-items:center;justify-content:center;padding:12px}
+#modal[hidden]{display:none}
+.card{background:var(--paper);border-radius:20px;padding:18px 20px;max-width:780px;width:100%;max-height:calc(100vh - 24px);overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.card h2{margin:0 0 8px;font-size:28px;line-height:1.1}
+.card h3{margin:14px 0 6px;font-size:20px}
+.card p{margin:6px 0}
+.card .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;justify-content:flex-end}
+.eq{font-size:24px;font-weight:800;margin:8px 0;font-variant-numeric:tabular-nums}
+.stepper{display:flex;align-items:center;gap:12px;margin:10px 0}
+.stepper output{font-size:34px;font-weight:800;min-width:56px;text-align:center}
+.logs{display:flex;flex-direction:column;gap:4px;margin:8px 0;max-height:220px;overflow:auto}
+.logrow{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.plank{width:26px;height:12px;background:#d9a86a;border:2px solid #8b5a2b;border-radius:3px}
+.dots{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+.dots span{display:inline-block;width:18px;height:18px;border-radius:50%;border:2px solid #9b2c45;margin-right:3px}
+.dots span.f{background:#d9365b}
+.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.page{background:#fff;border:2px solid #e4dbc6;border-radius:14px;padding:12px}
+.page.lock{background:#efe8d8;color:#9a917e;display:flex;align-items:center;justify-content:center;min-height:180px;font-weight:700;text-align:center}
+.page h4{margin:6px 0 4px;font-size:19px}
+.page p{font-size:15px;margin:4px 0}
+.page svg.ill{width:100%;height:110px;background:#f6f1e4;border-radius:10px}
+#bridgecv{width:100%;height:320px;display:block;background:#bfe3f2;border-radius:14px;touch-action:none}
+#start{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;padding:12px;background:linear-gradient(rgba(10,30,45,.25),rgba(10,30,45,.55))}
+#start[hidden]{display:none}
+#start .card{max-width:560px}
+#start h1{font-size:64px;line-height:1;margin:0;color:var(--sea);letter-spacing:.5px}
+#start .tag{font-size:19px;margin:6px 0 14px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button.on{background:var(--sea);color:#fff;font-weight:700}
+.sw{width:44px;height:44px;border-radius:50%;padding:0;border:3px solid transparent}
+.sw.on{border-color:var(--ink)}
+label.f{display:block;font-weight:700;margin:12px 0 6px}
+input[type=text]{font:inherit;font-size:18px;padding:10px 12px;border-radius:12px;border:2px solid #cfc4ab;width:100%;background:#fff;-webkit-user-select:text;user-select:text}
+.small{font-size:14px;color:var(--mute)}
+.tog{display:flex;align-items:center;gap:10px;margin-top:12px}
+.tog input{width:26px;height:26px}
+.stars{color:#c98a00;font-weight:800}
+@media(max-width:820px){
+ #mission{top:auto;bottom:150px;left:10px;transform:none;max-width:calc(100vw - 20px)}
+ #tl{width:170px}
+ #bl{max-width:60vw}
+ .chip{font-size:15px;padding:4px 8px}
+}
+@media(max-width:600px){.lbl{display:none}#compass{width:48px;height:48px}#compass svg{width:48px;height:48px}#tr button{padding:6px 10px}#tl{width:140px}#tide{font-size:13px}#clock{font-size:14px}body.building #mission{display:none}}
+@media(max-width:560px){#start h1{font-size:48px}.card h2{font-size:24px}#pip .txt{font-size:16px}}
+@media(prefers-reduced-motion:reduce){#toast div{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Spilverdenen: øen Lysø"></canvas>
+
+<div class="hud" id="tl" hidden>
+  <div class="panel">
+    <div class="meter" title="Mad"><span id="icMad"></span><div class="bar"><i id="mMad" style="background:#d9365b"></i></div></div>
+    <div class="meter" title="Varme" style="margin-top:6px"><span id="icVar"></span><div class="bar"><i id="mVar" style="background:#e8833a"></i></div></div>
+    <div class="row" style="margin-top:6px;justify-content:space-between"><span id="clock">Dag 1</span><span id="tide"></span></div>
+  </div>
+</div>
+<div class="hud" id="mission" hidden><div class="panel"><b id="mWho"></b><div class="goal" id="mGoal"></div><div class="prog" id="mProg"></div></div></div>
+<div class="hud" id="tr" hidden>
+  <button id="compass" data-act="compass" aria-label="Kompas"></button>
+  <button data-act="book" aria-label="Feltdagbog"><span id="icBook"></span><span class="lbl"> Feltdagbog</span></button>
+  <button data-act="build" aria-label="Byg"><span id="icHam"></span><span class="lbl"> Byg</span></button>
+  <button data-act="settings" aria-label="Menu"><span id="icGear"></span></button>
+</div>
+<div class="hud" id="bl" hidden></div>
+<div class="hud" id="br" hidden>
+  <button data-act="hint"><span id="icBulb"></span> Spørg Pip</button>
+  <button data-act="eat"><span id="icEat"></span> Spis</button>
+</div>
+<div id="pip" hidden role="status" aria-live="polite">
+  <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><ellipse cx="24" cy="30" rx="18" ry="9" fill="#7d8a93"/><rect x="10" y="17" width="28" height="7" rx="2" fill="#2d5fa8"/><path d="M12 19h24M18 17v7M24 17v7M30 17v7" stroke="#8fb6ea" stroke-width="1"/><circle cx="24" cy="31" r="5" fill="#7ff0ff"/><circle cx="24" cy="31" r="2.5" fill="#fff"/></svg>
+  <div class="txt"><div class="who" id="pipWho">Pip</div><div id="pipText"></div></div>
+  <div class="btns"><button class="sm" data-act="speak" aria-label="Læs op" id="pipSpeak"></button><button class="sm" data-act="pipNext" id="pipNext">OK</button></div>
+</div>
+<div id="toast"></div>
+<div id="buildbar" class="panel" hidden></div>
+<div id="modal" hidden></div>
+
+<div id="start">
+  <div class="card">
+    <h1>Lysø</h1>
+    <div class="tag">En helt ny vulkanø. Ingen har boet her før. Byg den første forskningsstation – med matematik og naturfag som dit værktøj.</div>
+    <div id="contBox"></div>
+    <label class="f" for="nm">Din forskers navn (valgfrit)</label>
+    <input type="text" id="nm" maxlength="16" placeholder="Fx Feltforsker" autocomplete="off">
+    <label class="f">Jakkens farve</label>
+    <div class="seg" id="colors"></div>
+    <label class="f">Klassetrin</label>
+    <div class="seg" id="grades"></div>
+    <div class="tog"><input type="checkbox" id="ttsChk"><label for="ttsChk">Læs teksten højt</label></div>
+    <div class="acts"><button class="pri" data-act="newgame">Start på en ny ø</button></div>
+    <p class="small">Gratis prototype · ingen reklamer · ingen konti · ingen data sendes nogen steder. Spillet gemmer kun på denne enhed.</p>
+  </div>
+</div>
+
+<script>
+{
+'use strict';
+const $=s=>document.querySelector(s);
+const W=40,H=32,DAY=300,DUSK=240,TIDE_P=150,TEAM=4;
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const fmt=n=>String(n).replace('-','−');
+const GR={
+ 2:{k:2,hutMin:6,shells:6,P:12,foldMin:8,por:2,out:4,W:40,base:180},
+ 3:{k:4,hutMin:12,shells:10,P:16,foldMin:15,por:3,out:3,W:60,base:240},
+ 4:{k:6,hutMin:20,shells:12,P:20,foldMin:24,por:3,out:2,W:80,base:240},
+ 5:{k:8,hutMin:30,shells:15,P:24,foldMin:35,por:4,out:-3,W:120,base:240}};
+const COLORS=['#e8833a','#2d7dd2','#8e44ad','#2b9348','#d62839'];
+
+/* ---------- ikoner ---------- */
+const IC={
+ stamme:'<svg class="i" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="3" fill="#8b5a2b"/><ellipse cx="19" cy="12" rx="3" ry="5" fill="#d9a86a" stroke="#8b5a2b"/><ellipse cx="19" cy="12" rx="1.2" ry="2" fill="none" stroke="#8b5a2b"/></svg>',
+ braedt:'<svg class="i" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="5" rx="1" fill="#d9a86a" stroke="#8b5a2b"/><rect x="2" y="13" width="20" height="5" rx="1" fill="#e6b97b" stroke="#8b5a2b"/></svg>',
+ sten:'<svg class="i" viewBox="0 0 24 24"><path d="M3 17l3-8 6-3 7 3 2 8-6 3H8z" fill="#8a8f96" stroke="#5a5f66"/><path d="M6 9l6-3 7 3" fill="none" stroke="#b5bac0" stroke-width="2"/></svg>',
+ baer:'<svg class="i" viewBox="0 0 24 24"><path d="M12 3c2 2 4 2 6 1" stroke="#2f6b3a" stroke-width="2" fill="none"/><circle cx="8" cy="14" r="5" fill="#d9365b"/><circle cx="16" cy="15" r="5" fill="#b8264a"/><circle cx="12" cy="8" r="4" fill="#e24a6b"/></svg>',
+ skal:'<svg class="i" viewBox="0 0 24 24"><path d="M12 20L3 10a9 9 0 0118 0z" fill="#f6dcd2" stroke="#c99a8c"/><path d="M12 20L7 6M12 20V4M12 20l5-14" stroke="#c99a8c"/></svg>',
+ maelk:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3h8v4l2 3v11H6V10l2-3z" fill="#fff" stroke="#6c7a89"/><rect x="6" y="12" width="12" height="5" fill="#2d7dd2"/></svg>',
+ mad:'<svg class="i" viewBox="0 0 24 24"><path d="M3 11h18a9 9 0 01-18 0z" fill="#d9a86a" stroke="#8b5a2b"/><circle cx="9" cy="9" r="2.5" fill="#d9365b"/><circle cx="14" cy="8.5" r="2.5" fill="#b8264a"/></svg>',
+ varme:'<svg class="i" viewBox="0 0 24 24"><path d="M12 2c4 5 6 8 6 12a6 6 0 01-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3-1-5 0-8z" fill="#e8833a"/><path d="M12 12c2 2 3 3 3 5a3 3 0 01-6 0c0-2 2-3 3-5z" fill="#ffd36b"/></svg>',
+ book:'<svg class="i" viewBox="0 0 24 24"><path d="M4 4h7a2 2 0 012 2v14a2 2 0 00-2-2H4z" fill="#6fa35a"/><path d="M20 4h-7a2 2 0 00-2 2v14a2 2 0 012-2h7z" fill="#86b35c"/></svg>',
+ ham:'<svg class="i" viewBox="0 0 24 24"><rect x="10.5" y="9" width="3" height="13" rx="1" fill="#8b5a2b"/><rect x="5" y="3" width="14" height="7" rx="2" fill="#5a5f66"/></svg>',
+ gear:'<svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" stroke="#1f2a2e" stroke-width="3" stroke-linecap="round"/></svg>',
+ bulb:'<svg class="i" viewBox="0 0 24 24"><path d="M12 2a7 7 0 00-4 12.7V18h8v-3.3A7 7 0 0012 2z" fill="#ffd84a" stroke="#c98a00"/><rect x="8" y="19" width="8" height="3" rx="1" fill="#8a8f96"/></svg>',
+ spk:'<svg class="i" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="#1f2a2e"/><path d="M16 8a5 5 0 010 8M18.5 5.5a9 9 0 010 13" stroke="#1f2a2e" stroke-width="2" fill="none"/></svg>',
+ star:'<svg class="i" viewBox="0 0 24 24"><path d="M12 2l3 7 7 .6-5.3 4.6L18.4 21 12 17.3 5.6 21l1.7-6.8L2 9.6 9 9z" fill="#ffd84a" stroke="#c98a00"/></svg>'
+};
+const INV=[['stamme','Stammer'],['braedt','Brædder'],['sten','Sten'],['baer','Bær'],['skal','Skaller'],['maelk','Mælk']];
+$('#icMad').innerHTML=IC.mad;$('#icVar').innerHTML=IC.varme;$('#icBook').innerHTML=IC.book;$('#icHam').innerHTML=IC.ham;
+$('#icGear').innerHTML=IC.gear;$('#icBulb').innerHTML=IC.bulb;$('#icEat').innerHTML=IC.baer;$('#pipSpeak').innerHTML=IC.spk;
+
+/* ---------- verden ---------- */
+function hash(x,y,s){let h=(x*374761393+y*668265263+(s|0)*1442695041)|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296;}
+function vnoise(x,y,sc,s){const fx=x/sc,fy=y/sc,ix=Math.floor(fx),iy=Math.floor(fy),tx=fx-ix,ty=fy-iy;
+ const a=hash(ix,iy,s),b=hash(ix+1,iy,s),c=hash(ix,iy+1,s),d=hash(ix+1,iy+1,s);const sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty);
+ return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy;}
+const T={SEA:0,SAND:1,GRASS:2,LAVA:3,RIVER:4,TIDAL:5,CRATER:6};
+const ter=new Uint8Array(W*H),depth=new Float32Array(W*H);
+const VOL={x:30,y:6,r:4.6};
+const streamX=y=>27.5+Math.sin(y*0.45)*1.3;
+const I=(x,y)=>y*W+x;
+const inMap=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
+const isEast=(x,y)=>x>Math.floor(streamX(y))+1;
+const TENT={x:14,y:17},SAW={x:18,y:17},BY=16,BX=Math.floor(streamX(16)),SIGN={x:BX-1,y:15};
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+ const dx=(x+.5-20)/17.5,dy=(y+.5-15.5)/12.5;const d=dx*dx+dy*dy+(vnoise(x,y,4,1)-.5)*.22;
+ let t=T.SEA;
+ if(d>1){ if(d<1.3&&y>=17&&x>=2&&x<=23){t=T.TIDAL;depth[I(x,y)]=(d-1)/.3;} }
+ else t=d>.8?T.SAND:T.GRASS;
+ const vd=Math.hypot(x+.5-VOL.x,y+.5-VOL.y);
+ if(vd<VOL.r&&d<1.15)t=vd<1.6?T.CRATER:T.LAVA;
+ if(y>=8&&t!==T.LAVA&&t!==T.CRATER&&d<=1.02){const sx=Math.floor(streamX(y));if(x===sx||x===sx+1)t=T.RIVER;}
+ ter[I(x,y)]=t;
+}
+const NPCS=[{id:'Ingrid',x:12.5,y:19.5,c:'#2d7dd2',hat:'#f2c230',role:'geolog'},{id:'Malik',x:20.5,y:19.5,c:'#6b4f9e',hat:'#e5533d',role:'ingeniør'},{id:'Sora',x:15.5,y:23.5,c:'#2b9348',hat:'#ffffff',role:'biolog'}];
+function genObjs(){
+ const o=[];
+ const near=(x,y,px,py,r)=>Math.hypot(x-px,y-py)<r;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const t=ter[I(x,y)];if(t!==T.GRASS&&t!==T.SAND)continue;
+  if(near(x,y,16,20,5)||near(x,y,SIGN.x,SIGN.y+.5,1.8))continue;
+  const r=hash(x,y,7),east=isEast(x,y),forest=y<12&&x<26,vd=Math.hypot(x+.5-VOL.x,y+.5-VOL.y);
+  if(t===T.SAND){if(r>.95)o.push({k:'rock',x,y,st:0,u:2});continue;}
+  if(vd<VOL.r+2.4&&r>.72){o.push({k:'rock',x,y,st:0,u:2});continue;}
+  if(forest&&r<.42)o.push({k:'tree',x,y,st:0,v:hash(x,y,3)});
+  else if(east&&r<.2)o.push({k:'tree',x,y,st:0,v:hash(x,y,3)});
+  else if(east&&r<.32)o.push({k:'bush',x,y,st:0});
+  else if(!east&&r<.035)o.push({k:'tree',x,y,st:0,v:hash(x,y,3)});
+  else if(!east&&x<10&&r>.84)o.push({k:'rock',x,y,st:0,u:2});
+  else if(!east&&r>.975)o.push({k:'bush',x,y,st:0});
+ }
+ [[9,17,'bush'],[22,14,'bush'],[11,13,'bush'],[7,15,'rock'],[8,13,'rock'],[23,21,'rock'],[22,23,'rock']].forEach(([x,y,k])=>{
+  const t=ter[I(x,y)];if((t===T.GRASS||t===T.SAND)&&!o.some(q=>q.x===x&&q.y===y))o.push(k==='rock'?{k,x,y,st:0,u:2}:{k,x,y,st:0});});
+ return o;
+}
+
+/* ---------- tilstand ---------- */
+let S=null,demo=true,objAt=new Map(),goats=[],floaters=[],acting=null,path=null,pending=null,build=null,modal=null,bridgeUI=null;
+let saveT=0,hudT=0,missT=0,nightNag=0;
+function newState(o){
+ return {v:1,grade:o.grade||3,name:o.name||'',color:o.color||COLORS[0],tts:!!o.tts,sound:true,day:1,dayT:15,gt:0,px:16.5,py:20.5,face:1,
+  mad:90,varme:90,inv:{stamme:0,braedt:0,sten:0,baer:4,skal:0,maelk:0},stats:{chopped:0,shells:0},mission:0,missionShown:-1,
+  concepts:{},stars:[],hut:null,fire:null,fold:null,bridge:{built:false,pillars:[],braces:[],tested:null,fails:0,tests:0},
+  objs:genObjs(),hint:{},low:false,done:false,intro:false};
+}
+function reindex(){objAt=new Map();for(const o of S.objs)objAt.set(I(o.x,o.y),o);}
+const G=()=>GR[S.grade];
+const KEY='lyso-gem-v1';
+function save(){if(demo)return;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function loadSave(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');return s&&s.v===1?s:null;}catch(e){return null;}}
+
+/* ---------- terræn ---------- */
+const terrCv=document.createElement('canvas');terrCv.width=W*48;terrCv.height=H*48;
+(function drawTerrain(){
+ const c=terrCv.getContext('2d');
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const t=ter[I(x,y)],px=x*48,py=y*48,n=hash(x,y,11);
+  const col={0:'#2a6f97',1:'#4b4746',2:n>.5?'#86b35c':'#7cab55',3:'#353036',4:'#4aa8d8',5:'#2f7aa3',6:'#6b2a1a'}[t];
+  c.fillStyle=col;c.fillRect(px,py,48,48);
+  for(let k=0;k<6;k++){const a=hash(x,y,20+k),b=hash(x,y,40+k);
+   if(t===T.SAND){c.fillStyle=k%2?'#5d5856':'#3a3736';c.fillRect(px+a*44,py+b*44,3,3);}
+   if(t===T.GRASS&&k<4){c.strokeStyle=n>.5?'#6f9e4b':'#93bf68';c.lineWidth=2;c.beginPath();c.moveTo(px+a*40+4,py+b*40+8);c.lineTo(px+a*40+6,py+b*40+2);c.lineTo(px+a*40+8,py+b*40+8);c.stroke();}
+   if(t===T.SEA&&k<2){c.strokeStyle='rgba(255,255,255,.12)';c.lineWidth=2;c.beginPath();c.moveTo(px+a*30,py+b*40+4);c.quadraticCurveTo(px+a*30+8,py+b*40,px+a*30+16,py+b*40+4);c.stroke();}
+   if(t===T.LAVA&&k<3){c.strokeStyle=hash(x,y,9)>.7?'#7a3b22':'#4a3f45';c.lineWidth=2;c.beginPath();c.moveTo(px+a*48,py+b*48);c.lineTo(px+b*48,py+a*48);c.stroke();}
+   if(t===T.RIVER&&k<3){c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=2;c.beginPath();c.moveTo(px+a*40+4,py+b*36);c.lineTo(px+a*40+6,py+b*36+10);c.stroke();}
+  }
+  if(t===T.CRATER){const g=c.createRadialGradient(px+24,py+24,2,px+24,py+24,30);g.addColorStop(0,'#ffb347');g.addColorStop(1,'rgba(255,90,30,0)');c.fillStyle=g;c.fillRect(px,py,48,48);}
+  if(t===T.SEA||t===T.TIDAL||t===T.RIVER){
+   c.fillStyle='rgba(255,255,255,.28)';
+   [[0,-1],[0,1],[-1,0],[1,0]].forEach(([dx,dy])=>{const nx=x+dx,ny=y+dy;if(!inMap(nx,ny))return;const nt=ter[I(nx,ny)];
+    if(nt===T.SAND||nt===T.GRASS){if(dy===-1)c.fillRect(px,py,48,4);if(dy===1)c.fillRect(px,py+44,48,4);if(dx===-1)c.fillRect(px,py,4,48);if(dx===1)c.fillRect(px+44,py,4,48);}});
+  }
+ }
+})();
+
+/* ---------- regler for felter ---------- */
+const tideVal=()=>.5+.5*Math.sin(2*Math.PI*S.gt/TIDE_P+Math.PI);
+const tideRising=()=>Math.cos(2*Math.PI*S.gt/TIDE_P+Math.PI)>0;
+const flooded=i=>depth[i]>1-tideVal()*1.1;
+function bridgeTile(x,y){return S.bridge.built&&y===BY&&(x===BX||x===BX+1);}
+function structAt(x,y){
+ if(x===TENT.x&&y===TENT.y)return{k:'tent'};
+ if(x===SAW.x&&y===SAW.y)return{k:'saw'};
+ if(x===SIGN.x&&y===SIGN.y&&!S.bridge.built)return{k:'sign'};
+ if(S.fire&&S.fire.x===x&&S.fire.y===y)return{k:'fire'};
+ const h=S.hut;if(h&&x>=h.x&&y>=h.y&&x<h.x+h.w&&y<h.y+h.h)return{k:h.built?'hut':'site'};
+ return null;
+}
+function walkable(x,y){
+ if(!inMap(x,y))return false;const t=ter[I(x,y)];
+ if(t===T.SEA||t===T.LAVA||t===T.CRATER)return false;
+ if(t===T.RIVER)return bridgeTile(x,y);
+ const s=structAt(x,y);if(s&&s.k!=='site')return false;
+ const o=objAt.get(I(x,y));
+ if(o){if(o.k==='bush')return false;if((o.k==='tree'||o.k==='rock')&&o.st===0)return false;}
+ return true;
+}
+function buildable(x,y){
+ if(!inMap(x,y))return false;const t=ter[I(x,y)];if(t!==T.GRASS&&t!==T.SAND)return false;
+ if(structAt(x,y))return false;const o=objAt.get(I(x,y));if(o&&(o.k==='bush'||o.st===0&&o.k!=='shell'))return false;
+ if(NPCS.some(n=>Math.floor(n.x)===x&&Math.floor(n.y)===y))return false;
+ if(x===SIGN.x&&(y===SIGN.y||y===SIGN.y+1))return false;
+ return true;
+}
+
+/* ---------- lyd (lavet i browseren, intet hentes) ---------- */
+let AC=null;
+function sfx(n){
+ if(!S||!S.sound||demo)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
+ const t=AC.currentTime,tone=(f,d,st,type,v)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t+st);
+  g.gain.setValueAtTime(0,t+st);g.gain.linearRampToValueAtTime(v||.12,t+st+.01);g.gain.exponentialRampToValueAtTime(.001,t+st+d);o.connect(g).connect(AC.destination);o.start(t+st);o.stop(t+st+d+.02);};
+ const noise=(d,f,v)=>{const b=AC.createBuffer(1,AC.sampleRate*d,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length);
+  const s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();fl.type='lowpass';fl.frequency.value=f;g.gain.value=v;s.buffer=b;s.connect(fl).connect(g).connect(AC.destination);s.start(t);};
+ if(n==='chop')noise(.12,1800,.25);
+ if(n==='pick')tone(660,.12,0,'triangle'),tone(990,.15,.07,'triangle');
+ if(n==='win')[523,659,784,1046].forEach((f,i)=>tone(f,.25,i*.09,'triangle',.14));
+ if(n==='splash')noise(.6,900,.3);
+ if(n==='creak')tone(110,.5,0,'sawtooth',.05),tone(90,.4,.2,'sawtooth',.05);
+ if(n==='page')tone(880,.1,0,'sine'),tone(1320,.2,.08,'sine');
+}
+
+/* ---------- oplæsning: kun lokale danske stemmer på enheden ---------- */
+let voice=null,voiceWarned=false;
+function pickVoice(){if(!window.speechSynthesis)return;const vs=speechSynthesis.getVoices().filter(v=>/^da/i.test(v.lang));voice=vs.find(v=>v.localService)||null;}
+if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
+function speak(t,force){
+ if(!S||(!S.tts&&!force)||!window.speechSynthesis)return;if(!voice)pickVoice();
+ if(!voice){if(!voiceWarned){voiceWarned=true;toast('Der er ingen dansk stemme installeret på denne enhed');}return;}
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/−/g,'minus ').replace(/×/g,' gange ').replace(/÷/g,' delt med '));u.voice=voice;u.lang=voice.lang;u.rate=.95;speechSynthesis.speak(u);
+}
+
+/* ---------- beskeder ---------- */
+let queue=[],cur=null,pipTimer=0;
+function say(who,text){queue.push({who,text});if(!cur)nextSay();}
+function nextSay(){cur=queue.shift()||null;const el=$('#pip');
+ if(!cur){el.hidden=true;if(window.speechSynthesis)speechSynthesis.cancel();return;}
+ el.hidden=!!build;$('#pipWho').textContent=cur.who;$('#pipText').textContent=cur.text;$('#pipNext').textContent=queue.length?'Videre':'OK';
+ pipTimer=Math.max(9,cur.text.length*.09);speak(cur.text);}
+function toast(t){const d=document.createElement('div');d.textContent=t;$('#toast').appendChild(d);setTimeout(()=>d.remove(),2600);}
+function floater(x,y,txt,col){floaters.push({x,y,t:0,txt,col:col||'#fff'});}
+
+/* ---------- opgaver ---------- */
+function hutExample(min){let best=null;for(let w=1;w<=8;w++)for(let h=w;h<=8;h++)if(w*h>=min&&(!best||w*h+2*(w+h)<best.c))best={w,h,c:w*h+2*(w+h)};return best;}
+const MIS=[
+ {who:'Ingrid',goal:()=>'Gå mod nord og fæld 3 træer',prog:()=>`Træer fældet: ${Math.min(S.stats.chopped,3)} af 3`,
+  intro:()=>'Hej, forsker! Jeg hedder Ingrid og er geolog. Vi skal bruge træ. Skoven ligger mod nord – se på kompasset, N betyder nord. Gå derop og fæld 3 træer.',
+  done:()=>S.stats.chopped>=3,ok:()=>unlock('kompas',{})},
+ {who:'Malik',goal:()=>`Tegn en hytte med mindst ${G().hutMin} felter gulv`,prog:()=>'Tryk på Byg og vælg Hytte',
+  intro:()=>`Flot! Jeg er Malik, ingeniør. Nu skal vi have et sted at sove. Tryk på Byg, vælg Hytte, og tegn et gulv på mindst ${G().hutMin} felter. Gulvet koster et bræt for hvert felt, og væggene et bræt for hver kant hele vejen rundt.`,
+  done:()=>!!S.hut,ok:()=>unlock('areal',{w:S.hut.w,h:S.hut.h,a:S.hut.w*S.hut.h})},
+ {who:'Malik',goal:()=>'Sav brædder og byg hytten',prog:()=>S.hut?`Brædder leveret: ${S.hut.got} af ${S.hut.need}`:'',
+  intro:()=>`Fin tegning! Hytten skal bruge ${S.hut.need} brædder. På savbukken bliver hver stamme til ${G().k} brædder. Hvor mange stammer skal du save? Bring så brædderne til byggepladsen.`,
+  done:()=>S.hut&&S.hut.built},
+ {who:'Sora',goal:()=>`Saml ${G().shells} skaller ved lavvande`,prog:()=>`Skaller: ${Math.min(S.stats.shells,G().shells)} af ${G().shells}`,
+  intro:()=>`Hej, jeg er Sora, biolog. Havet trækker sig tilbage to gange i døgnet. Ved lavvande kommer det våde sand frem mod syd, og der ligger skaller. Kan du samle ${G().shells} til mig?`,
+  done:()=>S.stats.shells>=G().shells,ok:()=>unlock('tidevand',{})},
+ {who:'Ingrid',goal:()=>'Byg en bro over åen ved skiltet',prog:()=>`Du har ${S.inv.sten} sten og ${S.inv.braedt} brædder`,
+  intro:()=>'På den anden side af åen mod øst er der flere bær – og vilde geder! Byg en bro ved skiltet. En god ingeniør tester altid en model, før den rigtige bro bygges.',
+  done:()=>S.bridge.built,ok:()=>unlock('belastning',{})},
+ {who:'Sora',goal:()=>`Byg en fold på mindst ${G().foldMin} felter`,prog:()=>`Du har ${G().P} hegnsstykker`,
+  intro:()=>`Gederne kunne give os mælk. De skal have en fold med mindst ${G().foldMin} felter, men vi har kun ${G().P} hegnsstykker. Hvert stykke hegn dækker én kant af et felt. Tryk på Byg og vælg Fold.`,
+  done:()=>!!S.fold,ok:()=>unlock('omkreds',{w:S.fold.w,h:S.fold.h,p:2*(S.fold.w+S.fold.h)})}
+];
+function hints(){
+ const g=G(),m=S.mission;
+ if(m===0)return['Kompasset øverst til højre viser nord. Nord er opad på kortet.','Træerne står tæt oppe mod nord. Tryk på et træ, så går du derhen og fælder det.'];
+ if(m===1){const e=hutExample(g.hutMin);return['Tryk på Byg-knappen, og vælg Hytte. Træk så en firkant på græsset.',
+  S.grade===2?`Tæl felterne i firkanten. Der skal være mindst ${g.hutMin}.`:`Et gulv på ${e.w} gange ${e.h} felter er ${e.w*e.h} felter. Det er nok!`,'Felterne bliver røde, hvis der står et træ eller en sten i vejen.'];}
+ if(m===2){const need=S.hut?S.hut.need-S.hut.got-S.inv.braedt:0,logs=Math.ceil(Math.max(0,need)/g.k);
+  const a=[`Hytten mangler ${Math.max(0,need)} brædder mere, end du har. Hver stamme giver ${g.k} brædder.`,`Tæl i spring på ${g.k}: ${[1,2,3,4,5].map(i=>i*g.k).join(', ')} … Hvornår når du op over ${Math.max(0,need)}?`];
+  if(S.grade<=3||(S.hint[2]||0)>3)a.push(`Du skal save ${logs} stammer. Fæld flere træer, hvis du mangler.`);
+  a.push('Når du har brædderne, så tryk på byggepladsen for at aflevere dem.');return a;}
+ if(m===3)return['Se på tidevandet øverst til venstre. Ved lavvande er sandet tørt langs sydkysten.','Skallerne ligger på det våde sand. Når vandet stiger, bliver de dækket – så skynd dig!','Hvis vandet er højt, kan du fælde træer imens. Det bliver lavvande igen om lidt.'];
+ if(m===4)return['Skiltet står ved åen, øst for lejren. Tryk på det for at bygge en model af broen.','Jo længere et stykke bro er uden støtte, jo mindre kan det bære. Prøv en støttepille i åen.','Et skråstag under broen laver en trekant. Trekanter er stærke!','Du skal bruge sten til piller og brædder til broen. Saml sten ved klipperne mod vest.'];
+ if(m===5)return['Hegnet skal gå hele vejen rundt om folden. Hvert stykke hegn er én kant af et felt.','Prøv forskellige firkanter med samme hegn. Hvilken giver mest plads?','En fold, der er næsten kvadratisk, giver mest plads for det samme hegn.'];
+ return['Du har klaret kapitel 1! Prøv at bygge et bål, hvis du ikke har et, så I får det varmere om natten.','Kig i Feltdagbogen – der står alt det, du har opdaget.'];
+}
+function checkMission(){
+ const m=MIS[S.mission];if(!m)return;
+ if(S.missionShown!==S.mission){S.missionShown=S.mission;say(m.who,m.intro());}
+ if(m.done()){if(m.ok)m.ok();sfx('win');toast('Opgave klaret!');S.mission++;
+  if(S.mission>=MIS.length){S.done=true;setTimeout(chapterDone,1200);}else checkMission();save();}
+}
+function stars(id,txt){if(S.stars.some(s=>s.id===id))return;S.stars.push({id,txt});toast('Opdagelsesstjerne: '+txt);sfx('win');}
+
+/* ---------- feltdagbog ---------- */
+const CON=[
+ {id:'kompas',t:'Verdenshjørner',txt:c=>'Nord, øst, syd og vest er de fire verdenshjørner. På kortet er nord altid opad. Et kompas viser, hvor nord er, så man kan finde vej – også i tåge.'+(S.grade>=4?' Imellem dem ligger fx nordøst og sydvest.':''),
+  svg:'<circle cx="100" cy="55" r="42" fill="#fff" stroke="#1f2a2e" stroke-width="3"/><path d="M100 18l9 37h-18z" fill="#e5533d"/><path d="M100 92l9-37h-18z" fill="#8a8f96"/><text x="94" y="14" font-size="14" font-weight="700">N</text><text x="94" y="108" font-size="14" font-weight="700">S</text><text x="148" y="60" font-size="14" font-weight="700">Ø</text><text x="42" y="60" font-size="14" font-weight="700">V</text>'},
+ {id:'areal',t:'Areal',txt:c=>`Areal er, hvor meget plads noget fylder. Gulvet i din hytte fylder ${c.a} felter. Du kan tælle felterne ét for ét`+(S.grade>=3?` – eller gange bredden med længden: ${c.w} × ${c.h} = ${c.a}.`:'.'),
+  svg:'<g fill="#86b35c" stroke="#fff" stroke-width="2">'+[0,1,2,3].map(x=>[0,1,2].map(y=>`<rect x="${52+x*24}" y="${18+y*24}" width="24" height="24"/>`).join('')).join('')+'</g><text x="100" y="106" font-size="14" text-anchor="middle">4 × 3 = 12 felter</text>'},
+ {id:'gange',t:'Lige store grupper',txt:c=>`Hver stamme blev til ${c.k} brædder på savbukken. Når alle grupper er lige store, kan man lægge sammen igen og igen: ${c.k} + ${c.k} + ${c.k} = ${3*c.k}.`+(S.grade>=3?` Det er det samme som at gange: 3 × ${c.k} = ${3*c.k}.`:''),
+  svg:[0,1,2].map(i=>`<rect x="16" y="${14+i*32}" width="50" height="20" rx="8" fill="#8b5a2b"/><path d="M74 ${24+i*32}h14" stroke="#1f2a2e" stroke-width="3"/>`+[0,1,2,3].map(j=>`<rect x="${96+j*24}" y="${16+i*32}" width="20" height="14" fill="#d9a86a" stroke="#8b5a2b"/>`).join('')).join('')},
+ {id:'tidevand',t:'Tidevand',txt:c=>'Havet stiger og falder cirka to gange i døgnet. Det kaldes tidevand. Det er især Månens tyngdekraft, der trækker i havet. Ved lavvande kommer stranden frem, og man kan finde skaller.',
+  svg:'<circle cx="160" cy="26" r="14" fill="#f4f1d0" stroke="#c9c39a"/><path d="M0 70q25-12 50 0t50 0 50 0 50 0v40H0z" fill="#4aa8d8"/><path d="M0 52q25-12 50 0t50 0 50 0 50 0" fill="none" stroke="#2a6f97" stroke-width="2" stroke-dasharray="5 4"/><text x="8" y="46" font-size="12">højvande</text><text x="8" y="100" font-size="12" fill="#fff">lavvande</text>'},
+ {id:'belastning',t:'Belastning og støtte',txt:c=>'Når noget tungt kører over en bro, trykker det nedad. Det kaldes belastning. Jo længere et stykke bro er uden støtte, jo mindre kan det bære. Støttepiller gør stykkerne kortere, og skråstag laver trekanter, som er meget stærke.',
+  svg:'<rect x="0" y="40" width="30" height="70" fill="#7cab55"/><rect x="170" y="40" width="30" height="70" fill="#7cab55"/><rect x="0" y="80" width="200" height="30" fill="#4aa8d8"/><rect x="30" y="36" width="140" height="8" fill="#d9a86a" stroke="#8b5a2b"/><rect x="94" y="44" width="12" height="66" fill="#8a8f96"/><path d="M30 44L65 72 100 44M100 44l35 28 35-28" fill="none" stroke="#8b5a2b" stroke-width="3"/><path d="M100 8v20" stroke="#f2c230" stroke-width="5"/><path d="M92 22l8 10 8-10" fill="#f2c230"/>'},
+ {id:'omkreds',t:'Omkreds',txt:c=>`Omkreds er længden hele vejen rundt om en figur. Din fold er ${c.w} gange ${c.h} felter, så hegnet er ${c.w} + ${c.h} + ${c.w} + ${c.h} = ${c.p} stykker langt. Med det samme hegn får man mest plads, når folden er tæt på et kvadrat.`,
+  svg:'<rect x="40" y="20" width="72" height="72" fill="#cfe3a8" stroke="#8b5a2b" stroke-width="5" stroke-dasharray="14 4"/><rect x="128" y="38" width="48" height="36" fill="#cfe3a8" stroke="#8b5a2b" stroke-width="5" stroke-dasharray="14 4"/><text x="76" y="108" font-size="12" text-anchor="middle">plads: 9</text><text x="152" y="92" font-size="12" text-anchor="middle">plads: 6</text>'}
+];
+function unlock(id,data){if(S.concepts[id])return;S.concepts[id]=Object.assign({day:S.day},data);const c=CON.find(c=>c.id===id);sfx('page');
+ toast('Ny side i Feltdagbogen: '+c.t);say('Pip',`Nyt ord i Feltdagbogen: ${c.t}! Tryk på Feltdagbog for at læse siden.`);save();}
+function openBook(){
+ const n=Object.keys(S.concepts).length;
+ const h=`<h2>Feltdagbog${S.name?' – '+esc(S.name):''}</h2><p>${n} af ${CON.length} opdagelser · <span class="stars">${S.stars.length} opdagelsesstjerner</span></p><div class="pages">`+
+ CON.map(c=>S.concepts[c.id]?`<div class="page"><svg class="ill" viewBox="0 0 200 110">${c.svg}</svg><h4>${c.t}</h4><p>${c.txt(S.concepts[c.id])}</p><button class="sm" data-act="readpage" data-id="${c.id}">${IC.spk} Læs op</button></div>`
+  :`<div class="page lock">Endnu ikke opdaget</div>`).join('')+'</div>'+
+ (S.stars.length?'<h3>Opdagelsesstjerner</h3>'+S.stars.map(s=>`<div>${IC.star} ${s.txt}</div>`).join(''):'')+
+ '<div class="acts"><button class="pri" data-act="close">Luk</button></div>';
+ openModal('book',h);
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- modaler ---------- */
+function openModal(kind,html){modal=kind;const m=$('#modal');m.innerHTML=`<div class="card">${html}</div>`;m.hidden=false;const b=m.querySelector('button.pri');if(b)b.focus();}
+function closeModal(){modal=null;bridgeUI=null;$('#modal').hidden=true;$('#modal').innerHTML='';save();}
+
+/* savbuk */
+let sawN=1;
+function openSaw(){
+ sawN=clamp(sawN,S.inv.stamme?1:0,S.inv.stamme);const g=G(),k=g.k;
+ let need='';if(S.hut&&!S.hut.built){const miss=S.hut.need-S.hut.got;need=`<p>Hytten mangler <b>${miss}</b> brædder. Du har <b>${S.inv.braedt}</b> brædder i forvejen.</p>`;}
+ const eq=sawN===0?'':(S.grade===2?Array(sawN).fill(k).join(' + ')+` = ${sawN*k} brædder`:`${sawN} × ${k} = ${sawN*k} brædder`);
+ const logs=Array.from({length:sawN},()=>`<div class="logrow">${IC.stamme}<span style="margin:0 6px">→</span>${'<span class="plank"></span>'.repeat(k)}</div>`).join('');
+ openModal('saw',`<h2>Savbukken</h2><p>Hver stamme bliver til <b>${k} brædder</b>. Du har <b>${S.inv.stamme}</b> stammer.</p>${need}
+ ${S.inv.stamme?`<div class="stepper"><button data-act="sawm" aria-label="Færre">−</button><output>${sawN}</output><button data-act="sawp" aria-label="Flere">+</button><span>stammer</span></div>
+ <div class="logs">${logs}</div><div class="eq">${eq}</div>`:'<p><b>Du har ingen stammer.</b> Fæld nogle træer først.</p>'}
+ <div class="acts"><button data-act="close">Luk</button><button class="pri" data-act="sawgo" ${sawN<1?'disabled':''}>Sav!</button></div>`);
+}
+function doSaw(){
+ const k=G().k,n=sawN;if(n<1||n>S.inv.stamme)return;
+ const before=S.inv.braedt;S.inv.stamme-=n;S.inv.braedt+=n*k;sfx('chop');
+ floater(S.px,S.py-1,`+${n*k} brædder`);
+ if(n>=2)unlock('gange',{k});
+ if(S.hut&&!S.hut.built){const miss=S.hut.need-S.hut.got;if(before<miss&&S.inv.braedt>=miss&&S.inv.braedt-miss<k)stars('saw','Præcis nok brædder til hytten');}
+ closeModal();checkMission();
+}
+
+/* nat */
+function trySleep(){
+ if(S.dayT<DUSK-30){say('Pip','Det er stadig lyst. Vi sover, når det bliver aften – se på uret øverst.');return;}
+ sleep();
+}
+function sleep(){
+ const g=G(),need=TEAM*g.por;let food=S.inv.baer+S.inv.maelk;
+ const eatB=Math.min(S.inv.baer,need),eatM=Math.min(S.inv.maelk,need-eatB);S.inv.baer-=eatB;S.inv.maelk-=eatM;const ate=eatB+eatM;
+ const hut=S.hut&&S.hut.built,sh=hut?12:6;let fire=0;if(S.fire&&S.inv.stamme>=2){S.inv.stamme-=2;fire=6;}
+ const inside=g.out+sh+fire;
+ const madTxt=S.grade===2?`Holdet er ${TEAM} forskere, og hver spiser ${g.por} portioner: ${Array(TEAM).fill(g.por).join(' + ')} = ${need} portioner.`
+  :`${TEAM} forskere × ${g.por} portioner = ${need} portioner.`;
+ let dots='<div class="dots">';let left=ate;for(let i=0;i<TEAM;i++){dots+='<div>';for(let j=0;j<g.por;j++){dots+=`<span class="${left>0?'f':''}"></span>`;left--;}dots+='</div>';}dots+='</div>';
+ const madRes=ate>=need?`I havde nok. Alle blev mætte!`:`I havde kun ${ate} portioner. I vågner lidt sultne. Saml flere bær i morgen.`;
+ const parts=[fmt(g.out),`${sh}`].concat(fire?['6']:[]);
+ let tempTxt;
+ if(S.grade===2)tempTxt=`Udenfor er der ${g.out} grader. ${hut?'Hytten':'Teltet'} giver ${sh} grader mere${fire?', og bålet giver 6 grader mere':''}.`;
+ else tempTxt=`${g.out<0?'Frost! ':''}Udenfor: ${fmt(g.out)} °C. ${hut?'Hytten':'Teltet'}: +${sh}${fire?'. Bålet: +6':''}. Inde: ${parts.join(' + ').replace('+ -','− ')} = ${fmt(inside)} °C.`;
+ const tempRes=inside>=14?'Det var en lun nat.':`Det var en kold nat. ${!S.fire?'Et bål giver 6 grader mere. Det koster 3 sten at bygge.':!fire?'Bålet manglede 2 stammer brænde.':hut?'':'En hytte holder bedre på varmen end teltet.'}`;
+ const th=`<svg viewBox="0 0 60 160" width="44" height="120" style="float:right;margin-left:10px"><rect x="22" y="8" width="16" height="120" rx="8" fill="#fff" stroke="#1f2a2e" stroke-width="2"/><circle cx="30" cy="136" r="16" fill="#e5533d" stroke="#1f2a2e" stroke-width="2"/><rect x="25" y="${clamp(118-(inside+5)*4.5,14,118)}" width="10" height="${clamp((inside+5)*4.5,4,104)+10}" fill="#e5533d"/><path d="M38 ${118-5*4.5}h8" stroke="#1f2a2e" stroke-width="2"/><text x="47" y="${122-5*4.5}" font-size="10">0</text></svg>`;
+ S.mad=ate>=need?100:Math.max(30,Math.round(100*ate/need));S.varme=clamp(40+(inside-8)*10,20,100);
+ openModal('night',`<h2>Nat ${S.day} på Lysø</h2><h3>${IC.mad} Aftensmad</h3><p>${madTxt}</p>${dots}<p>${madRes}</p><h3>${IC.varme} Varme</h3>${th}<p>${tempTxt}</p><p>${tempRes}</p>
+ <div class="acts" style="clear:both"><button class="pri" data-act="morning">God morgen!</button></div>`);
+ speak(madTxt+' '+madRes+' '+tempTxt+' '+tempRes);
+}
+function morning(){
+ S.day++;S.dayT=0;nightNag=0;for(const o of S.objs)if(o.st>0&&o.k!=='shell'&&!occupied(o.x,o.y)){o.st=0;if(o.k==='rock')o.u=2;}
+ if(S.fold){S.inv.maelk+=3;floater(S.px,S.py-1,'+3 mælk');}
+ closeModal();say('Pip',`God morgen! Det er dag ${S.day}. Træer, sten og bær er vokset frem igen.${S.fold?' Gederne gav 3 portioner mælk.':''}`);save();
+}
+function occupied(x,y){return !!structAt(x,y)||(Math.floor(S.px)===x&&Math.floor(S.py)===y);}
+
+function chapterDone(){
+ openModal('done',`<h2>Kapitel 1 er klaret!</h2><p>Du har bygget en hytte, en bro over åen og en fold til gederne. Forskerholdet er klar til at udforske resten af Lysø.</p>
+ <p>Dage på øen: <b>${S.day}</b> · Sider i Feltdagbogen: <b>${Object.keys(S.concepts).length}</b> · <span class="stars">Stjerner: ${S.stars.length}</span></p>
+ <p class="small">Dette er en prototype. Skovdalen, lavamarken og gletsjeren kommer i senere kapitler.</p>
+ <div class="acts"><button data-act="book">Se Feltdagbogen</button><button class="pri" data-act="close">Spil videre</button></div>`);
+ say('Ingrid','Fantastisk arbejde! Stationen er i gang. Vi har en hytte, en bro og geder. Kapitel 1 er klaret!');
+}
+
+/* ---------- broen ---------- */
+function spans(p){const s=[0,...p.slice().sort((a,b)=>a-b),6];const r=[];for(let i=0;i<s.length-1;i++)r.push([s[i],s[i+1]]);return r;}
+function capOf(a,b,braced){return G().base/(b-a)*(braced?2:1);}
+const bkey=()=>JSON.stringify([S.bridge.pillars.slice().sort(),S.bridge.braces.slice().sort()]);
+const bcost=()=>({braedt:6+2*S.bridge.braces.length,sten:2*S.bridge.pillars.length});
+function openBridge(){
+ const g=G();const c=bcost();
+ const info=S.grade===2?'Trillebøren med sten skal kunne køre sikkert over åen.':S.grade===3?`Trillebøren vejer ${g.W} kg. Den skal kunne køre sikkert over åen.`
+  :S.grade===4?`Trillebøren vejer ${g.W} kg. Under hvert stykke bro står, hvor meget det kan bære.`:`Trillebøren vejer ${g.W} kg. Et stykke bro kan bære ${g.base} ÷ længden kg. Et skråstag fordobler det.`;
+ openModal('bridge',`<h2>Bro over åen</h2><p>${info} Åen er 6 meter bred.</p>
+ <canvas id="bridgecv"></canvas>
+ <p class="small">Tryk i vandet for at sætte en <b>støttepille</b>. Tryk på broen for at sætte et <b>skråstag</b>. Tryk igen for at fjerne.</p>
+ <p id="bmsg" style="font-weight:700;min-height:1.4em"></p>
+ <p>At teste modellen er gratis. At bygge broen koster <b>${c.braedt} brædder</b>${c.sten?` og <b>${c.sten} sten</b>`:''}. Du har ${S.inv.braedt} brædder og ${S.inv.sten} sten.</p>
+ <div class="acts"><button data-act="close">Luk</button><button data-act="btest">Test modellen</button><button class="pri" data-act="bbuild" id="bbuild">Byg broen</button></div>`);
+ bridgeUI={cart:-1,phase:'idle',fail:-1,sag:0,cy:0,cols:{},hintGlow:false};
+ const cv=$('#bridgecv');cv.addEventListener('pointerdown',bridgeClick);updBridgeBtn();
+}
+function updBridgeBtn(){const b=$('#bbuild');if(!b)return;const c=bcost();const ok=S.bridge.tested===bkey();const mat=S.inv.braedt>=c.braedt&&S.inv.sten>=c.sten;
+ b.disabled=!(ok&&mat);const m=$('#bmsg');if(!m||bridgeUI.phase==='roll')return;
+ if(ok&&!mat)m.textContent=`Modellen holder! Men du mangler ${Math.max(0,c.braedt-S.inv.braedt)} brædder og ${Math.max(0,c.sten-S.inv.sten)} sten.`;
+ else if(!ok&&bridgeUI.phase==='idle')m.textContent='';}
+function bgeo(){const cv=$('#bridgecv');const w=cv.clientWidth,h=cv.clientHeight;const bank=Math.max(50,w*.12);return{w,h,bank,m:(w-2*bank)/6,deck:h*.42,water:h*.68};}
+function bridgeClick(e){
+ if(bridgeUI.phase==='roll')return;const r=e.currentTarget.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,G2=bgeo();
+ const pos=(x-G2.bank)/G2.m;
+ if(y>G2.deck+30){const p=Math.round(pos);if(p>=1&&p<=5&&Math.abs(pos-p)<.45){const a=S.bridge.pillars;const i=a.indexOf(p);if(i>=0)a.splice(i,1);else a.push(p);
+   const sp=spans(a).map(s=>s.join('-'));S.bridge.braces=S.bridge.braces.filter(b=>sp.includes(b));}}
+ else if(y>G2.deck-40&&pos>0&&pos<6){const s=spans(S.bridge.pillars).find(s=>pos>s[0]&&pos<s[1]);if(s){const k=s.join('-');const a=S.bridge.braces;const i=a.indexOf(k);if(i>=0)a.splice(i,1);else a.push(k);}}
+ else return;
+ bridgeUI.cols={};bridgeUI.phase='idle';bridgeUI.cart=-1;sfx('pick');updBridgeBtn();
+ const c=bcost();const p=$('#modal .card p:nth-of-type(4)');if(p)p.innerHTML=`At teste modellen er gratis. At bygge broen koster <b>${c.braedt} brædder</b>${c.sten?` og <b>${c.sten} sten</b>`:''}. Du har ${S.inv.braedt} brædder og ${S.inv.sten} sten.`;
+}
+function bridgeTest(){if(!bridgeUI||bridgeUI.phase==='roll')return;Object.assign(bridgeUI,{cart:-.8,phase:'roll',fail:-1,sag:0,cy:0,cols:{}});S.bridge.tests++;$('#bmsg').textContent='Trillebøren kører …';sfx('creak');}
+function bridgeUpdate(dt){
+ const u=bridgeUI;if(!u||u.phase!=='roll')return;const g=G();
+ if(u.fail<0){u.cart+=dt*1.6;const sp=spans(S.bridge.pillars);
+  sp.forEach((s,i)=>{if(u.cart>s[0]-.2&&u.cart<s[1]+.2){const r=g.W/capOf(s[0],s[1],S.bridge.braces.includes(s.join('-')));u.cols[i]=r;
+    if(r>1&&u.cart>(s[0]+s[1])/2-.3){u.fail=i;sfx('splash');}}});
+  if(u.cart>6.8&&u.fail<0){u.phase='ok';S.bridge.tested=bkey();if(S.bridge.tests===1)stars('bridge','Broen holdt i første forsøg');
+   $('#bmsg').textContent='Broen holdt! Nu kan du bygge den rigtige bro.';say('Pip','Den holdt! Alle stykker af broen kunne bære vægten.');sfx('win');updBridgeBtn();}
+ }else{u.sag=Math.min(1,u.sag+dt*2);u.cy+=dt*120*u.sag;
+  if(u.sag>=1&&u.cy>90){u.phase='fail';S.bridge.fails++;const s=spans(S.bridge.pillars)[u.fail];
+   const msg=S.grade>=4?`Plask! Stykket fra ${s[0]} til ${s[1]} meter kunne kun bære ${Math.round(capOf(s[0],s[1],S.bridge.braces.includes(s.join('-'))))} kg.`:'Plask! Et stykke af broen var for svagt.';
+   $('#bmsg').textContent=msg+' Prøv igen – det er bare en model.';
+   const jokes=['Trillebøren ville vist bare bade.','Heldigvis var det kun en model. Ingen sten kom til skade!','Plask! Fiskene fik besøg.'];
+   say('Pip',jokes[S.bridge.fails%3]+(S.bridge.fails>=2?' '+hints()[S.bridge.fails%2?1:2]:''));if(S.bridge.fails>=2)bridgeUI.hintGlow=true;}}
+}
+function bridgeDraw(){
+ const cv=$('#bridgecv');if(!cv||!bridgeUI)return;const dp=Math.min(2,devicePixelRatio||1),G2=bgeo();
+ if(cv.width!==Math.round(G2.w*dp)){cv.width=Math.round(G2.w*dp);cv.height=Math.round(G2.h*dp);}
+ const c=cv.getContext('2d');c.setTransform(dp,0,0,dp,0,0);const {w,h,bank,m,deck,water}=G2,u=bridgeUI,g=G();
+ c.clearRect(0,0,w,h);c.fillStyle='#d8eef8';c.fillRect(0,0,w,h);
+ c.fillStyle='#3a7fb0';c.fillRect(bank,water,w-2*bank,h-water);c.fillStyle='rgba(255,255,255,.3)';for(let i=0;i<6;i++)c.fillRect(bank+i*m+10,water+8,m*.4,3);
+ c.fillStyle='#5b4636';c.fillRect(bank,h-14,w-2*bank,14);
+ [[0,bank],[w-bank,bank]].forEach(([x,bw])=>{c.fillStyle='#6b5240';c.fillRect(x,deck+6,bw,h);c.fillStyle='#7cab55';c.fillRect(x,deck+6,bw,10);});
+ const X=p=>bank+p*m;
+ for(let p=1;p<=5;p++){if(S.bridge.pillars.includes(p))continue;c.setLineDash([5,4]);c.strokeStyle=u.hintGlow&&p===3?'#f2c230':'rgba(31,42,46,.45)';c.lineWidth=u.hintGlow&&p===3?4:2;
+  c.beginPath();c.arc(X(p),water+28,14,0,7);c.stroke();c.setLineDash([]);c.fillStyle='rgba(31,42,46,.6)';c.font='bold 16px sans-serif';c.textAlign='center';c.fillText('+',X(p),water+34);
+  c.font='12px sans-serif';c.fillText(p+' m',X(p),h-20);}
+ const sp=spans(S.bridge.pillars);
+ S.bridge.pillars.forEach(p=>{c.fillStyle='#8a8f96';c.fillRect(X(p)-9,deck+8,18,h-deck-22);c.strokeStyle='#5a5f66';c.lineWidth=2;c.strokeRect(X(p)-9,deck+8,18,h-deck-22);
+  c.strokeStyle='#a9aeb4';for(let y=deck+20;y<h-20;y+=14){c.beginPath();c.moveTo(X(p)-9,y);c.lineTo(X(p)+9,y);c.stroke();}});
+ sp.forEach((s,i)=>{const x1=X(s[0]),x2=X(s[1]);const br=S.bridge.braces.includes(s.join('-'));const r=u.cols[i];
+  const sag=u.fail===i?u.sag*40:0;const col=r==null?'#d9a86a':r<=.7?'#3fae5a':r<=1?'#f2c230':'#e5533d';
+  c.fillStyle=col;c.strokeStyle='#6b4423';c.lineWidth=2;c.beginPath();c.moveTo(x1,deck);c.quadraticCurveTo((x1+x2)/2,deck+sag*2,x2,deck);c.lineTo(x2,deck+10);c.quadraticCurveTo((x1+x2)/2,deck+10+sag*2,x1,deck+10);c.closePath();c.fill();c.stroke();
+  if(r!=null&&r>.7&&r<=1){c.strokeStyle='rgba(0,0,0,.35)';for(let x=x1+6;x<x2-4;x+=10){c.beginPath();c.moveTo(x,deck+9);c.lineTo(x+5,deck+1);c.stroke();}}
+  if(r!=null&&r>1){c.strokeStyle='#1f2a2e';c.lineWidth=2;c.beginPath();const mx=(x1+x2)/2;c.moveTo(mx-8,deck+sag*1.6);c.lineTo(mx-2,deck+8+sag*1.6);c.lineTo(mx+4,deck+sag*1.6);c.lineTo(mx+9,deck+8+sag*1.6);c.stroke();}
+  if(br){c.strokeStyle='#8b5a2b';c.lineWidth=4;const mx=(x1+x2)/2,dy=Math.min(60,(x2-x1)*.35);c.beginPath();c.moveTo(x1,deck+10);c.lineTo(mx,deck+10+dy);c.lineTo(x2,deck+10);c.moveTo(mx,deck+10);c.lineTo(mx,deck+10+dy);c.stroke();}
+  if(S.grade>=4){const cap=Math.round(capOf(s[0],s[1],br));c.fillStyle='#1f2a2e';c.font='bold 13px sans-serif';c.textAlign='center';
+   const L=s[1]-s[0];const t=S.grade===5?`${g.base} ÷ ${L}${br?' × 2':''} = ${cap} kg`:`bærer ${cap} kg`;c.fillText(t,(x1+x2)/2,deck-14-(i%2)*0);}
+ });
+ if(u.cart>-1){const cx=X(u.cart),cy=deck-18+u.cy;c.fillStyle='#8b5a2b';c.fillRect(cx-22,cy-14,40,18);c.fillStyle='#8a8f96';c.beginPath();c.arc(cx-10,cy-16,7,0,7);c.arc(cx+2,cy-18,8,0,7);c.arc(cx+12,cy-15,6,0,7);c.fill();
+  c.fillStyle='#1f2a2e';c.beginPath();c.arc(cx+12,cy+8,8,0,7);c.fill();c.strokeStyle='#8b5a2b';c.lineWidth=3;c.beginPath();c.moveTo(cx-22,cy-6);c.lineTo(cx-36,cy+4);c.stroke();
+  if(u.phase==='roll'&&u.fail<0){c.fillStyle='rgba(242,194,48,.9)';c.beginPath();c.moveTo(cx-6,cy-60);c.lineTo(cx+6,cy-60);c.lineTo(cx+6,cy-44);c.lineTo(cx+12,cy-44);c.lineTo(cx,cy-32);c.lineTo(cx-12,cy-44);c.lineTo(cx-6,cy-44);c.fill();}
+  if(S.grade>=3){c.fillStyle='#1f2a2e';c.font='bold 13px sans-serif';c.textAlign='center';c.fillText(g.W+' kg',cx,cy-64);}}
+}
+function bridgeBuild(){const c=bcost();if(S.bridge.tested!==bkey()||S.inv.braedt<c.braedt||S.inv.sten<c.sten)return;
+ S.inv.braedt-=c.braedt;S.inv.sten-=c.sten;S.bridge.built=true;closeModal();sfx('win');floater(BX+1,BY,'Broen er bygget!');checkMission();}
+
+/* ---------- byggemenu ---------- */
+function openBuild(){
+ if(modal)return;build={type:S.mission>=1&&!(S.hut)?'hut':(S.mission>=5&&!S.fold?'fold':'hut'),rect:null,drag:null};path=null;renderBuild();$('#pip').hidden=true;
+}
+function rectInfo(r){
+ const g=G(),a=r.w*r.h,p=2*(r.w+r.h);let bad=0;for(let y=r.y;y<r.y+r.h;y++)for(let x=r.x;x<r.x+r.w;x++)if(!buildable(x,y))bad++;return{a,p,bad};
+}
+function renderBuild(){
+ const b=build,el=$('#buildbar');document.body.classList.toggle('building',!!b);if(!b){el.hidden=true;if(cur)$('#pip').hidden=false;return;}el.hidden=false;const g=G();
+ const types=[['hut','Hytte',!S.hut||!S.hut.built],['fire','Bål',!S.fire],['fold','Fold',S.mission>=5&&!S.fold]];
+ let info='';let can=false;
+ if(!b.rect)info=b.type==='fire'?'Tryk på et felt på kortet, hvor bålet skal stå. Et bål koster 3 sten.':'Træk med fingeren eller musen på kortet for at tegne en firkant.';
+ else{const r=b.rect,ri=rectInfo(r);
+  const aTxt=S.grade===2?`${ri.a} felter`:S.grade===3?`${r.w} × ${r.h} = ${ri.a} felter`:`areal = ${r.w} × ${r.h} = ${ri.a} felter`;
+  const pTxt=S.grade===2?`${ri.p} kanter`:S.grade===3?`${r.w} + ${r.h} + ${r.w} + ${r.h} = ${ri.p} kanter`:`omkreds = 2 × (${r.w} + ${r.h}) = ${ri.p}`;
+  const blocked=ri.bad?`<div class="bad">${ri.bad} felter er optaget (røde). Flyt firkanten.</div>`:'';
+  if(b.type==='hut'){const cost=ri.a+ri.p;
+   info=`<div>Gulv: ${aTxt}. Vægge: ${pTxt}.</div><div>Hytten koster <b>${ri.a} + ${ri.p} = ${cost} brædder</b>.</div>`+blocked+
+    (ri.a<g.hutMin?`<div class="bad">Gulvet skal være mindst ${g.hutMin} felter.</div>`:'')+(r.w<2||r.h<2?'<div class="bad">Hytten skal være mindst 2 felter bred.</div>':'');
+   can=!ri.bad&&ri.a>=g.hutMin&&r.w>=2&&r.h>=2;if(can)info+='<div class="ok">Tegningen er god!</div>';}
+  if(b.type==='fold'){info=`<div>Plads: ${aTxt}. Hegn: ${pTxt.replace('kanter','stykker')}.</div><div>Du har <b>${g.P} hegnsstykker</b>, og gederne skal have mindst <b>${g.foldMin} felter</b>.</div>`+blocked+
+    (ri.p>g.P?`<div class="bad">Folden kræver ${ri.p} hegnsstykker. Du har kun ${g.P}.</div>`:'')+(ri.a<g.foldMin?`<div class="bad">Der er kun plads til ${ri.a} felter. Gederne skal have mindst ${g.foldMin}.</div>`:'');
+   can=!ri.bad&&ri.p<=g.P&&ri.a>=g.foldMin;if(can)info+='<div class="ok">Det passer!</div>';}
+  if(b.type==='fire'){info=ri.bad?'<div class="bad">Feltet er optaget.</div>':S.inv.sten<3?`<div class="bad">Et bål koster 3 sten. Du har ${S.inv.sten}.</div>`:'<div class="ok">Bålet kan stå her. Det koster 3 sten og bruger 2 stammer hver nat.</div>';
+   can=!ri.bad&&S.inv.sten>=3;}
+ }
+ el.innerHTML=`<div class="types">${types.map(([k,n,ok])=>`<button class="sm ${b.type===k?'on':''}" data-act="btype" data-t="${k}" ${ok?'':'disabled'}>${n}</button>`).join('')}</div>
+ <div class="info">${info}</div><div class="row" style="justify-content:flex-end"><button data-act="bcancel">Luk</button><button class="pri" data-act="bplace" ${can?'':'disabled'}>Byg her</button></div>`;
+}
+function placeBuild(){
+ const b=build,r=b&&b.rect;if(!r)return;const g=G(),ri=rectInfo(r);
+ if(b.type==='hut'){if(S.hut&&!S.hut.built){S.inv.braedt+=S.hut.got;}
+  S.hut={x:r.x,y:r.y,w:r.w,h:r.h,need:ri.a+ri.p,got:0,built:false};say('Pip',`Byggepladsen er klar. Hytten skal bruge ${ri.a+ri.p} brædder. Tryk på byggepladsen for at aflevere brædder.`);}
+ if(b.type==='fire'){S.inv.sten-=3;S.fire={x:r.x,y:r.y};say('Pip','Bålet er bygget! Om natten bruger det 2 stammer brænde og giver 6 grader mere varme.');}
+ if(b.type==='fold'){S.fold={x:r.x,y:r.y,w:r.w,h:r.h};const mx=Math.floor(g.P/4)*Math.ceil(g.P/4);
+  goats.forEach((gt,i)=>{gt.x=r.x+.5+(i%r.w);gt.y=r.y+.5+Math.min(r.h-1,(i/r.w|0));});
+  if(ri.a===mx&&ri.p===g.P)stars('fold','Den største fold for hegnet');
+  say('Sora',`Tak! Gederne har nu ${ri.a} felter at gå på. Hver morgen giver de os mælk.`);}
+ sfx('win');build=null;renderBuild();checkMission();save();
+}
+function deliver(){
+ const h=S.hut;if(!h||h.built)return;const give=Math.min(S.inv.braedt,h.need-h.got);
+ if(!give){say('Pip',`Du har ingen brædder. Hytten mangler ${h.need-h.got}. Sav stammer på savbukken.`);return;}
+ S.inv.braedt-=give;h.got+=give;sfx('chop');floater(h.x+h.w/2,h.y,`+${give} brædder`);
+ if(h.got>=h.need){h.built=true;sfx('win');
+  if(S.px>=h.x&&S.px<h.x+h.w&&S.py>=h.y&&S.py<h.y+h.h){S.py=h.y+h.h+.5;if(!walkable(Math.floor(S.px),Math.floor(S.py))){S.px=h.x-.5;S.py=h.y+.5;}}
+  say('Malik','Hytten er færdig! Den holder meget bedre på varmen end teltet.');}
+ else say('Pip',`Hytten mangler ${h.need-h.got} brædder endnu.`);
+ checkMission();save();
+}
+
+/* ---------- input ---------- */
+const keys={};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.key.toLowerCase()]=true;
+ if(e.key==='Escape'){if(modal&&modal!=='night')closeModal();else if(build){build=null;renderBuild();}}
+ if((e.key===' '||e.key.toLowerCase()==='e')&&!modal&&!build&&!demo){e.preventDefault();interactNear();}});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+let camX=0,camY=0,TS=48,dpr=1,vw=0,vh=0,hover=null;
+const cv=$('#cv'),ctx=cv.getContext('2d'),lightCv=document.createElement('canvas'),lctx=lightCv.getContext('2d');
+function resize(){dpr=Math.min(2,devicePixelRatio||1);vw=innerWidth;vh=innerHeight;cv.width=vw*dpr;cv.height=vh*dpr;cv.style.width=vw+'px';cv.style.height=vh+'px';lightCv.width=cv.width;lightCv.height=cv.height;TS=Math.min(vw,vh)<600?38:48;}
+addEventListener('resize',resize);resize();
+function tileAt(e){return{x:Math.floor((e.clientX+camX)/TS),y:Math.floor((e.clientY+camY)/TS)};}
+cv.addEventListener('pointerdown',e=>{
+ if(demo||modal)return;const t=tileAt(e);
+ if(build){if(build.type==='fire'){build.rect={x:t.x,y:t.y,w:1,h:1};renderBuild();return;}build.drag=t;build.rect={x:t.x,y:t.y,w:1,h:1};cv.setPointerCapture(e.pointerId);renderBuild();return;}
+ tap(t.x,t.y);
+});
+cv.addEventListener('pointermove',e=>{const t=tileAt(e);hover=t;
+ if(build&&build.drag){const a=build.drag,mx=build.type==='fold'?10:8;let x2=clamp(t.x,a.x-mx+1,a.x+mx-1),y2=clamp(t.y,a.y-mx+1,a.y+mx-1);
+  build.rect={x:Math.min(a.x,x2),y:Math.min(a.y,y2),w:Math.abs(x2-a.x)+1,h:Math.abs(y2-a.y)+1};renderBuild();}});
+cv.addEventListener('pointerup',()=>{if(build)build.drag=null;});
+
+function entityAt(x,y){
+ for(const n of NPCS)if(Math.floor(n.x)===x&&Math.floor(n.y)===y)return{k:'npc',n,tiles:[[x,y]]};
+ for(const g of goats)if(Math.floor(g.x)===x&&Math.floor(g.y)===y)return{k:'goat',g,tiles:[[x,y]]};
+ const s=structAt(x,y);if(s){if(s.k==='hut'||s.k==='site'){const h=S.hut,t=[];for(let yy=h.y;yy<h.y+h.h;yy++)for(let xx=h.x;xx<h.x+h.w;xx++)t.push([xx,yy]);return{k:s.k,tiles:t};}return{k:s.k,tiles:[[x,y]]};}
+ if(ter[I(x,y)]===T.RIVER&&y>=BY-1&&y<=BY+1&&!S.bridge.built)return{k:'sign',tiles:[[SIGN.x,SIGN.y]]};
+ const o=objAt.get(I(x,y));if(o){if(o.k==='shell'&&flooded(I(x,y)))return null;if(o.k==='tree'&&o.st>0)return null;if(o.k==='rock'&&o.st>0)return null;return{k:o.k,o,tiles:[[x,y]]};}
+ return null;
+}
+function tap(x,y){
+ if(!inMap(x,y))return;const en=entityAt(x,y);
+ if(en){const goal=new Set();en.tiles.forEach(([tx,ty])=>{if(walkable(tx,ty)&&en.k!=='site')goal.add(I(tx,ty));
+   [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{if(walkable(tx+dx,ty+dy))goal.add(I(tx+dx,ty+dy));});});
+  if(en.k==='site')en.tiles.forEach(([tx,ty])=>{if(walkable(tx,ty))goal.add(I(tx,ty));});
+  if(near(en))return interact(en);
+  const p=bfs(goal);if(p){path=p;pending=en;}else say('Pip','Derhen kan jeg ikke finde en vej.');return;}
+ if(walkable(x,y)){const p=bfs(new Set([I(x,y)]));if(p){path=p;pending=null;}}
+ else if(ter[I(x,y)]===T.RIVER)say('Pip','Åen er for bred til at hoppe over. Vi skal have en bro – kig efter skiltet.');
+}
+function near(en){return en.tiles.some(([x,y])=>Math.hypot(S.px-(x+.5),S.py-(y+.5))<1.25);}
+function bfs(goal){
+ const sx=Math.floor(S.px),sy=Math.floor(S.py),st=I(sx,sy);if(goal.has(st))return[];
+ const prev=new Int32Array(W*H).fill(-2);prev[st]=-1;const q=[st];
+ while(q.length){const c=q.shift();const cx=c%W,cy=(c/W)|0;
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+dx,ny=cy+dy;if(!inMap(nx,ny))continue;const n=I(nx,ny);if(prev[n]!==-2||!walkable(nx,ny))continue;
+   prev[n]=c;if(goal.has(n)){const p=[];let k=n;while(k!==st){p.unshift(k);k=prev[k];}return p;}q.push(n);}}
+ return null;
+}
+function interactNear(){
+ let best=null,bd=9;
+ for(let y=Math.floor(S.py)-2;y<=Math.floor(S.py)+2;y++)for(let x=Math.floor(S.px)-2;x<=Math.floor(S.px)+2;x++){if(!inMap(x,y))continue;const en=entityAt(x,y);if(!en)continue;
+  const d=Math.hypot(S.px-x-.5,S.py-y-.5);if(near(en)&&d<bd){bd=d;best=en;}}
+ if(best)interact(best);
+}
+function interact(en){
+ path=null;pending=null;
+ if(en.k==='npc'){const m=MIS[S.mission];if(m&&m.who===en.n.id){say(en.n.id,m.intro());return;}
+  const lines={Ingrid:['Lysø er kun få år gammel. Lavaen er størknet til sort sten.','Sandet er sort, fordi det er knust lavasten.'],Malik:['Trekanter er de stærkeste figurer i et byggeri.','Mål to gange, sav én gang!'],Sora:['Havfuglene gøder jorden, så mosset kan gro.','Gederne spiser mos og græs. De kan klatre næsten overalt.']}[en.n.id];
+  say(en.n.id,lines[(S.day+S.stats.chopped)%2]);return;}
+ if(en.k==='goat'){say('Pip','Mæh! Gederne er nysgerrige. '+(S.fold?'De har det godt i folden.':'De skal have en fold, før de kan give mælk.'));return;}
+ if(en.k==='tent'||en.k==='hut'){trySleep();return;}
+ if(en.k==='site'){deliver();return;}
+ if(en.k==='saw'){openSaw();return;}
+ if(en.k==='sign'){openBridge();return;}
+ if(en.k==='fire'){say('Pip',`Bålet bruger 2 stammer brænde hver nat. Du har ${S.inv.stamme} stammer.`);return;}
+ const o=en.o;
+ if(o.k==='tree'){acting={t:0,d:.8,o,kind:'chop'};return;}
+ if(o.k==='rock'){acting={t:0,d:.7,o,kind:'mine'};return;}
+ if(o.k==='bush'){if(o.st>0){say('Pip','Busken er tom. Der kommer nye bær i morgen.');return;}acting={t:0,d:.5,o,kind:'pick'};return;}
+ if(o.k==='shell'){acting={t:0,d:.3,o,kind:'shell'};return;}
+}
+function finishAct(a){
+ const o=a.o;
+ if(a.kind==='chop'){S.inv.stamme++;S.stats.chopped++;o.st=S.gt+150;floater(o.x+.5,o.y,'+1 stamme');sfx('chop');}
+ if(a.kind==='mine'){S.inv.sten++;o.u--;if(o.u<=0)o.st=S.gt+150;floater(o.x+.5,o.y,'+1 sten');sfx('chop');}
+ if(a.kind==='pick'){S.inv.baer+=3;o.st=S.gt+120;floater(o.x+.5,o.y,'+3 bær');sfx('pick');}
+ if(a.kind==='shell'){S.inv.skal++;S.stats.shells++;S.objs.splice(S.objs.indexOf(o),1);objAt.delete(I(o.x,o.y));floater(o.x+.5,o.y,'+1 skal');sfx('pick');}
+ checkMission();
+}
+
+/* ---------- opdatering ---------- */
+function spawnShells(n){
+ const cand=[];for(let i=0;i<W*H;i++)if(ter[i]===T.TIDAL&&!flooded(i)&&!objAt.has(i)&&depth[i]>.08)cand.push(i);
+ const present=S.objs.filter(o=>o.k==='shell').length;n=Math.min(n,18-present);
+ for(let k=0;k<n&&cand.length;k++){const i=cand.splice(Math.floor(Math.random()*cand.length),1)[0];const o={k:'shell',x:i%W,y:(i/W)|0,st:0};S.objs.push(o);objAt.set(i,o);}
+}
+function initGoats(){goats=[];for(let i=0;i<3;i++){if(S.fold){const f=S.fold;goats.push({x:f.x+.5+(i%f.w),y:f.y+.5+Math.min(f.h-1,(i/f.w)|0),tx:0,ty:0,t:0});}else goats.push({x:32.5+i,y:18.5+(i%2),tx:0,ty:0,t:0});}}
+function update(dt){
+ if(demo)return;
+ if(cur){pipTimer-=dt;if(pipTimer<=0&&!queue.length){/* bliv stående lidt */ if(pipTimer<-6)nextSay();}}
+ if(bridgeUI)bridgeUpdate(dt);
+ if(modal)return;
+ S.gt+=dt;S.dayT+=dt;
+ const tv=tideVal();if(tv<.18&&!S.low){S.low=true;spawnShells(8);if(S.mission===3)say('Pip','Lavvande! Nu kommer skallerne frem på sandet mod syd.');}if(tv>.6)S.low=false;
+ // bevægelse
+ let mx=0,my=0;if(keys['arrowleft']||keys['a'])mx--;if(keys['arrowright']||keys['d'])mx++;if(keys['arrowup']||keys['w'])my--;if(keys['arrowdown']||keys['s'])my++;
+ const ti=I(Math.floor(S.px),Math.floor(S.py));const wade=ter[ti]===T.TIDAL&&flooded(ti);
+ const sp=4*(wade?.45:1)*(S.mad<10?.7:1)*dt;
+ if(mx||my){path=null;pending=null;acting=null;const l=Math.hypot(mx,my);move(mx/l*sp,my/l*sp);if(mx)S.face=mx;}
+ else if(path&&path.length){const n=path[0],tx=n%W+.5,ty=((n/W)|0)+.5,dx=tx-S.px,dy=ty-S.py,d=Math.hypot(dx,dy);
+  if(Math.abs(dx)>.01)S.face=Math.sign(dx);
+  if(d<=sp){S.px=tx;S.py=ty;path.shift();}else{S.px+=dx/d*sp;S.py+=dy/d*sp;}
+  if(!path.length){path=null;if(pending){const en=pending;pending=null;interact(en);}}}
+ if(acting){acting.t+=dt;if(acting.t>=acting.d){const a=acting;acting=null;finishAct(a);}}
+ // målere
+ S.mad=Math.max(0,S.mad-dt*.18);
+ const night=S.dayT>=DAY;if(night)S.varme=Math.max(0,S.varme-dt*.5);else S.varme=Math.min(100,S.varme+dt*.05);
+ if(S.mad<25&&S.mad+dt*.18>=25)say('Pip','Din mave knurrer! Tryk på Spis for at spise nogle bær.');
+ if(S.dayT>=DUSK&&S.dayT-dt<DUSK)say('Pip','Solen er ved at gå ned. Gå hjem til '+(S.hut&&S.hut.built?'hytten':'teltet')+', og tryk på det for at sove.');
+ if(night){nightNag+=dt;if(nightNag>45&&S.dayT<DAY+100){nightNag=0;say('Pip','Det er mørkt, og mit batteri er næsten tomt. Lad os sove i '+(S.hut&&S.hut.built?'hytten':'teltet')+'.');}
+  if(S.dayT>DAY+110){say('Pip','Du faldt i søvn under stjernerne …');sleep();}}
+ // genvækst
+ for(const o of S.objs)if(o.st>0&&S.gt>=o.st&&!occupied(o.x,o.y)){o.st=0;if(o.k==='rock')o.u=2;}
+ // geder
+ goats.forEach(g=>{g.t-=dt;if(g.t<=0){g.t=2+Math.random()*3;let nx=g.x+(Math.random()*2-1)*1.5,ny=g.y+(Math.random()*2-1)*1.5;
+   if(S.fold){const f=S.fold;nx=clamp(nx,f.x+.3,f.x+f.w-.3);ny=clamp(ny,f.y+.3,f.y+f.h-.3);}
+   else if(!walkable(Math.floor(nx),Math.floor(ny))||!isEast(Math.floor(nx),Math.floor(ny))){nx=g.x;ny=g.y;}g.tx=nx;g.ty=ny;}
+  if(g.tx){g.x+=(g.tx-g.x)*Math.min(1,dt*.8);g.y+=(g.ty-g.y)*Math.min(1,dt*.8);}});
+ missT+=dt;if(missT>.5){missT=0;checkMission();}
+ saveT+=dt;if(saveT>10){saveT=0;save();}
+}
+function move(dx,dy){const r=.28,bl=(x,y)=>!walkable(Math.floor(x-r),Math.floor(y-r))||!walkable(Math.floor(x+r),Math.floor(y-r))||!walkable(Math.floor(x-r),Math.floor(y+r))||!walkable(Math.floor(x+r),Math.floor(y+r));
+ if(!bl(S.px+dx,S.py))S.px+=dx;if(!bl(S.px,S.py+dy))S.py+=dy;}
+
+/* ---------- tegning ---------- */
+let tNow=0;
+function at(x,y,fn){ctx.save();ctx.translate(x*TS-camX,y*TS-camY);ctx.scale(TS/48,TS/48);fn(ctx);ctx.restore();}
+function shadow(c,x,y,rx,ry){c.fillStyle='rgba(0,0,0,.22)';c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill();}
+function drawTree(c,o){shadow(c,24,40,16,6);
+ if(o.st>0){c.fillStyle='#8b5a2b';c.beginPath();c.ellipse(24,36,9,5,0,0,7);c.fill();c.fillStyle='#d9a86a';c.beginPath();c.ellipse(24,34,8,4,0,0,7);c.fill();return;}
+ c.fillStyle='#6b4423';c.fillRect(21,24,6,16);
+ if(o.v>.5){[[0,'#2f6b3a'],[12,'#3a7d45'],[22,'#4b9152']].forEach(([d,col],i)=>{c.fillStyle=col;c.beginPath();c.moveTo(24,-22+d);c.lineTo(42-i*3,28-d*.2);c.lineTo(6+i*3,28-d*.2);c.closePath();c.fill();});}
+ else{c.fillStyle='#e8e4da';c.fillRect(21,10,6,30);c.fillStyle='#1f2a2e';c.fillRect(21,20,6,2);c.fillRect(21,30,6,2);
+  c.fillStyle='#5f9e45';c.beginPath();c.arc(24,4,17,0,7);c.fill();c.fillStyle='#78b356';c.beginPath();c.arc(19,-1,10,0,7);c.fill();}
+}
+function drawRock(c,o){if(o.st>0){c.fillStyle='#6d7278';c.beginPath();c.arc(18,34,4,0,7);c.arc(30,36,3,0,7);c.fill();return;}
+ shadow(c,24,40,17,6);c.fillStyle='#7d838a';c.beginPath();c.moveTo(6,38);c.lineTo(10,20);c.lineTo(22,12);c.lineTo(36,16);c.lineTo(43,36);c.lineTo(30,42);c.closePath();c.fill();
+ c.fillStyle='#a9aeb4';c.beginPath();c.moveTo(10,20);c.lineTo(22,12);c.lineTo(36,16);c.lineTo(28,22);c.closePath();c.fill();
+ if(o.u<2){c.strokeStyle='#4a4f55';c.lineWidth=2;c.beginPath();c.moveTo(24,22);c.lineTo(28,32);c.stroke();}}
+function drawBush(c,o){shadow(c,24,40,16,5);c.fillStyle='#2f7a3c';c.beginPath();c.arc(16,28,11,0,7);c.arc(32,28,11,0,7);c.arc(24,20,12,0,7);c.fill();
+ if(o.st===0){c.fillStyle='#d9365b';[[14,24],[22,16],[30,24],[26,30],[18,32],[34,30]].forEach(([x,y])=>{c.beginPath();c.arc(x,y,3.2,0,7);c.fill();});}}
+function drawShell(c){c.fillStyle='#f6dcd2';c.strokeStyle='#c99a8c';c.lineWidth=1.5;c.beginPath();c.moveTo(24,34);c.arc(24,30,9,Math.PI*1.05,Math.PI*1.95);c.closePath();c.fill();c.stroke();
+ c.beginPath();c.moveTo(24,34);c.lineTo(19,23);c.moveTo(24,34);c.lineTo(24,21);c.moveTo(24,34);c.lineTo(29,23);c.stroke();
+ const p=.5+.5*Math.sin(tNow*4);c.strokeStyle=`rgba(255,255,255,${.3+.4*p})`;c.lineWidth=2;c.beginPath();c.arc(24,28,14,0,7);c.stroke();}
+function drawPerson(c,col,hat,face,walk,bob){shadow(c,24,42,11,4);const l=Math.sin(walk)*4;
+ c.fillStyle='#2b3a42';c.fillRect(17,32+bob,5,10+l*.3);c.fillRect(26,32+bob,5,10-l*.3);
+ c.fillStyle=col;c.beginPath();c.roundRect?c.roundRect(13,16+bob,22,19,7):c.rect(13,16+bob,22,19);c.fill();
+ c.fillStyle='rgba(255,255,255,.25)';c.fillRect(15,18+bob,4,14);
+ c.fillStyle='#f1c9a5';c.beginPath();c.arc(24,10+bob,9,0,7);c.fill();
+ c.fillStyle='#1f2a2e';c.beginPath();c.arc(24+face*3-2,10+bob,1.6,0,7);c.arc(24+face*3+3,10+bob,1.6,0,7);c.fill();
+ c.fillStyle=hat;c.beginPath();c.arc(24,6+bob,9,Math.PI,0);c.fill();c.fillRect(14,5+bob,20,3);}
+function drawGoat(c,g){shadow(c,24,40,12,4);c.fillStyle='#f4f1ea';c.beginPath();c.ellipse(24,28,13,8,0,0,7);c.fill();c.fillStyle='#ddd6c8';c.fillRect(14,32,4,9);c.fillRect(30,32,4,9);
+ c.fillStyle='#f4f1ea';c.beginPath();c.ellipse(37,20,6,5,0,0,7);c.fill();c.strokeStyle='#8a7a63';c.lineWidth=2;c.beginPath();c.moveTo(36,15);c.quadraticCurveTo(32,8,28,12);c.stroke();
+ c.fillStyle='#1f2a2e';c.beginPath();c.arc(39,19,1.3,0,7);c.fill();}
+function drawPip(c,glow){const b=Math.sin(tNow*3)*3;c.fillStyle='rgba(0,0,0,.15)';c.beginPath();c.ellipse(24,44,8,3,0,0,7);c.fill();
+ if(glow){const g=c.createRadialGradient(24,14+b,2,24,14+b,20);g.addColorStop(0,'rgba(127,240,255,.6)');g.addColorStop(1,'rgba(127,240,255,0)');c.fillStyle=g;c.beginPath();c.arc(24,14+b,20,0,7);c.fill();}
+ c.fillStyle='#7d8a93';c.beginPath();c.ellipse(24,14+b,11,6,0,0,7);c.fill();c.fillStyle='#2d5fa8';c.fillRect(15,5+b,18,5);
+ c.fillStyle='#7ff0ff';c.beginPath();c.arc(24,15+b,3.2,0,7);c.fill();c.strokeStyle='#5a656c';c.lineWidth=1.5;c.beginPath();c.moveTo(13,12+b);c.lineTo(7,9+b);c.moveTo(35,12+b);c.lineTo(41,9+b);c.stroke();}
+function drawHut(h){
+ at(h.x,h.y,c=>{const w=h.w*48,hh=h.h*48;
+  if(!h.built){c.fillStyle='rgba(90,160,220,.22)';c.fillRect(2,2,w-4,hh-4);c.setLineDash([8,6]);c.strokeStyle='#fff';c.lineWidth=3;c.strokeRect(3,3,w-6,hh-6);c.setLineDash([]);
+   const piles=Math.ceil(h.got/h.need*h.w*h.h);for(let i=0;i<piles;i++){const x=(i%h.w)*48,y=((i/h.w)|0)*48;c.fillStyle='#d9a86a';c.strokeStyle='#8b5a2b';c.lineWidth=1.5;for(let k=0;k<3;k++){c.fillRect(x+8,y+14+k*7,32,6);c.strokeRect(x+8,y+14+k*7,32,6);}}
+   c.fillStyle='#1f2a2e';c.font='bold 18px sans-serif';c.textAlign='center';c.fillStyle='#fff';c.strokeStyle='#1f2a2e';c.lineWidth=4;const t=`${h.got} / ${h.need} brædder`;c.strokeText(t,w/2,-8);c.fillText(t,w/2,-8);return;}
+  c.fillStyle='rgba(0,0,0,.25)';c.fillRect(6,10,w,hh);
+  c.fillStyle='#a0703f';c.fillRect(0,14,w,hh-14);c.strokeStyle='#7a5230';c.lineWidth=2;for(let y=22;y<hh;y+=10){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke();}
+  c.fillStyle='#5f8f43';c.beginPath();c.moveTo(-6,hh*.55);c.lineTo(w/2,-14);c.lineTo(w+6,hh*.55);c.closePath();c.fill();c.fillStyle='#78a957';c.beginPath();c.moveTo(-6,hh*.55);c.lineTo(w/2,-14);c.lineTo(w/2,hh*.55);c.closePath();c.fill();
+  c.fillStyle='#4a3020';c.fillRect(w/2-10,hh-28,20,28);
+  const nt=S.dayT>DUSK;c.fillStyle=nt?'#ffd36b':'#cfe6f2';c.fillRect(12,hh-30,16,14);if(w>110)c.fillRect(w-28,hh-30,16,14);});
+}
+function drawFold(f){at(f.x,f.y,c=>{const w=f.w*48,h=f.h*48;c.strokeStyle='#8b5a2b';c.lineWidth=4;c.strokeRect(2,2,w-4,h-4);c.lineWidth=2;c.strokeRect(2,12,w-4,h-14);
+ c.fillStyle='#6b4423';for(let x=0;x<=f.w;x++){c.fillRect(x*48-3,-6,6,14);c.fillRect(x*48-3,h-10,6,14);}for(let y=0;y<=f.h;y++){c.fillRect(-3,y*48-8,6,14);c.fillRect(w-3,y*48-8,6,14);}});}
+function drawStructs(list){
+ list.push({y:TENT.y+.9,f:()=>at(TENT.x,TENT.y,c=>{shadow(c,24,42,22,6);c.fillStyle='#e8833a';c.beginPath();c.moveTo(2,42);c.lineTo(24,4);c.lineTo(46,42);c.closePath();c.fill();c.fillStyle='#b8602a';c.beginPath();c.moveTo(18,42);c.lineTo(24,22);c.lineTo(30,42);c.fill();})});
+ list.push({y:SAW.y+.9,f:()=>at(SAW.x,SAW.y,c=>{shadow(c,24,42,18,5);c.strokeStyle='#6b4423';c.lineWidth=4;c.beginPath();c.moveTo(8,42);c.lineTo(22,18);c.moveTo(22,42);c.lineTo(8,18);c.moveTo(28,42);c.lineTo(42,18);c.moveTo(42,42);c.lineTo(28,18);c.stroke();
+  c.fillStyle='#8b5a2b';c.fillRect(4,16,40,10);c.fillStyle='#d9a86a';c.beginPath();c.ellipse(44,21,3,5,0,0,7);c.fill();c.fillStyle='#a9aeb4';c.fillRect(18,4,4,14);c.fillStyle='#e5533d';c.fillRect(16,0,8,6);})});
+ if(!S.bridge.built)list.push({y:SIGN.y+.9,f:()=>at(SIGN.x,SIGN.y,c=>{c.fillStyle='#6b4423';c.fillRect(22,18,4,24);c.fillStyle='#d9a86a';c.fillRect(6,6,36,18);c.strokeStyle='#8b5a2b';c.lineWidth=2;c.strokeRect(6,6,36,18);
+  c.fillStyle='#1f2a2e';c.font='bold 12px sans-serif';c.textAlign='center';c.fillText('BRO?',24,20);})});
+ if(S.fire)list.push({y:S.fire.y+.8,f:()=>at(S.fire.x,S.fire.y,c=>{c.fillStyle='#7d838a';for(let a=0;a<8;a++){c.beginPath();c.arc(24+Math.cos(a*.785)*13,30+Math.sin(a*.785)*7,4,0,7);c.fill();}
+  const on=S.dayT>DUSK-20&&S.inv.stamme>=0;if(on){const f=Math.sin(tNow*12)*2;c.fillStyle='#e8833a';c.beginPath();c.moveTo(16,30);c.quadraticCurveTo(24,6+f,32,30);c.fill();c.fillStyle='#ffd36b';c.beginPath();c.moveTo(20,30);c.quadraticCurveTo(24,16-f,28,30);c.fill();}
+  else{c.fillStyle='#6b4423';c.fillRect(16,26,16,4);}})});
+ if(S.hut)list.push({y:S.hut.y+S.hut.h-.1,f:()=>drawHut(S.hut)});
+}
+function render(){
+ tNow=performance.now()/1000;const s=S;
+ let fx,fy;if(demo){fx=20+Math.sin(tNow*.05)*9;fy=16+Math.cos(tNow*.04)*6;}else{fx=s.px;fy=s.py;}
+ const mw=W*TS,mh=H*TS;camX=mw<vw?(mw-vw)/2:clamp(fx*TS-vw/2,0,mw-vw);camY=mh<vh?(mh-vh)/2:clamp(fy*TS-vh/2,0,mh-vh);
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#2a6f97';ctx.fillRect(0,0,vw,vh);
+ ctx.drawImage(terrCv,-camX,-camY,mw,mh);
+ const x0=Math.max(0,Math.floor(camX/TS)),y0=Math.max(0,Math.floor(camY/TS)),x1=Math.min(W-1,Math.ceil((camX+vw)/TS)),y1=Math.min(H-1,Math.ceil((camY+vh)/TS));
+ // tidevand
+ const tv=tideVal();
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=I(x,y);if(ter[i]!==T.TIDAL)continue;
+  const fl=depth[i]>1-tv*1.1;ctx.fillStyle=fl?'#3f8fba':'#5e554d';ctx.fillRect(x*TS-camX,y*TS-camY,TS+.5,TS+.5);
+  if(!fl){ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(x*TS-camX,y*TS-camY+TS*.3,TS,2);ctx.fillRect(x*TS-camX,y*TS-camY+TS*.7,TS,2);}
+  else if(depth[i]<1.12-tv*1.1){ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(x*TS-camX,y*TS-camY,TS,3);}}
+ // bro på kortet
+ if(S.bridge.built)at(BX,BY,c=>{c.fillStyle='rgba(0,0,0,.2)';c.fillRect(-4,8,104,40);c.fillStyle='#d9a86a';c.fillRect(-6,4,108,40);c.strokeStyle='#8b5a2b';c.lineWidth=2;for(let x=-6;x<102;x+=12){c.beginPath();c.moveTo(x,4);c.lineTo(x,44);c.stroke();}
+  c.fillStyle='#6b4423';c.fillRect(-6,0,108,5);c.fillRect(-6,42,108,5);});
+ if(S.fold)drawFold(S.fold);
+ // objekter + figurer sorteret efter y
+ const list=[];
+ for(const o of S.objs){if(o.x<x0-1||o.x>x1+1||o.y<y0-1||o.y>y1+2)continue;
+  if(o.k==='shell'){if(flooded(I(o.x,o.y)))continue;list.push({y:o.y,f:()=>at(o.x,o.y,c=>drawShell(c))});continue;}
+  list.push({y:o.y+.8,f:()=>at(o.x,o.y,c=>o.k==='tree'?drawTree(c,o):o.k==='rock'?drawRock(c,o):drawBush(c,o))});}
+ drawStructs(list);
+ const mwho=MIS[S.mission]&&!demo?MIS[S.mission].who:null;
+ NPCS.forEach(n=>list.push({y:n.y,f:()=>at(n.x-.5,n.y-.75,c=>{drawPerson(c,n.c,n.hat,1,0,Math.sin(tNow*2+n.x)*1);c.font='bold 13px sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#fff';c.strokeText(n.id,24,-8);c.fillStyle='#1f2a2e';c.fillText(n.id,24,-8);
+  if(mwho===n.id){const b=Math.sin(tNow*4)*3;c.fillStyle='#ffd84a';c.strokeStyle='#1f2a2e';c.lineWidth=2;c.beginPath();c.arc(24,-30+b,10,0,7);c.fill();c.stroke();c.fillStyle='#1f2a2e';c.font='bold 16px sans-serif';c.fillText('!',24,-24+b);}})}));
+ goats.forEach(g=>list.push({y:g.y,f:()=>at(g.x-.5,g.y-.7,c=>drawGoat(c,g))}));
+ if(!demo){const moving=!!(path&&path.length)||keys['arrowleft']||keys['arrowright']||keys['arrowup']||keys['arrowdown']||keys['w']||keys['a']||keys['s']||keys['d'];
+  list.push({y:S.py,f:()=>at(S.px-.5,S.py-.85,c=>{drawPerson(c,S.color,'#1f2a2e',S.face,moving?tNow*12:0,0);
+   if(acting){c.strokeStyle='#fff';c.lineWidth=5;c.beginPath();c.arc(24,-12,10,-Math.PI/2,-Math.PI/2+acting.t/acting.d*Math.PI*2);c.stroke();}})});
+  list.push({y:S.py+.01,f:()=>at(S.px-.5-S.face*.55,S.py-1.6,c=>drawPip(c,S.dayT>DUSK))});}
+ list.sort((a,b)=>a.y-b.y).forEach(e=>e.f());
+ // byggeforhåndsvisning
+ if(build&&build.rect){const r=build.rect;for(let y=r.y;y<r.y+r.h;y++)for(let x=r.x;x<r.x+r.w;x++){const ok=buildable(x,y);ctx.fillStyle=ok?'rgba(90,200,120,.45)':'rgba(229,83,61,.6)';ctx.fillRect(x*TS-camX+1,y*TS-camY+1,TS-2,TS-2);
+   if(S.grade===2&&build.type!=='fire'){ctx.fillStyle='#fff';ctx.font=`bold ${TS*.4}px sans-serif`;ctx.textAlign='center';ctx.fillText((y-r.y)*r.w+(x-r.x)+1,x*TS-camX+TS/2,y*TS-camY+TS*.62);}}
+  ctx.strokeStyle=build.type==='fold'?'#8b5a2b':'#fff';ctx.lineWidth=4;ctx.strokeRect(r.x*TS-camX,r.y*TS-camY,r.w*TS,r.h*TS);
+  if(S.grade>=3&&build.type!=='fire'){ctx.font='bold 16px sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#1f2a2e';ctx.fillStyle='#fff';
+   ctx.strokeText(r.w,(r.x+r.w/2)*TS-camX,r.y*TS-camY-8);ctx.fillText(r.w,(r.x+r.w/2)*TS-camX,r.y*TS-camY-8);ctx.strokeText(r.h,r.x*TS-camX-14,(r.y+r.h/2)*TS-camY+6);ctx.fillText(r.h,r.x*TS-camX-14,(r.y+r.h/2)*TS-camY+6);}}
+ else if(build&&hover){ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=2;ctx.strokeRect(hover.x*TS-camX,hover.y*TS-camY,TS,TS);}
+ // flydende tekst
+ floaters=floaters.filter(f=>(f.t+=1/60)<1.6);floaters.forEach(f=>{ctx.globalAlpha=1-f.t/1.6;ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#1f2a2e';ctx.fillStyle='#fff';
+  const x=f.x*TS-camX,y=f.y*TS-camY-f.t*40;ctx.strokeText(f.txt,x,y);ctx.fillText(f.txt,x,y);ctx.globalAlpha=1;});
+ // nat og lys
+ const dk=S.dayT<DUSK?0:S.dayT<DAY?(S.dayT-DUSK)/(DAY-DUSK)*.55:.62;
+ if(dk>0){lctx.setTransform(1,0,0,1,0,0);lctx.globalCompositeOperation='source-over';lctx.clearRect(0,0,lightCv.width,lightCv.height);lctx.fillStyle=`rgba(12,20,52,${dk})`;lctx.fillRect(0,0,lightCv.width,lightCv.height);
+  lctx.globalCompositeOperation='destination-out';const hole=(x,y,r)=>{const X=(x*TS-camX)*dpr,Y=(y*TS-camY)*dpr,R=r*TS*dpr;const g=lctx.createRadialGradient(X,Y,R*.2,X,Y,R);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');lctx.fillStyle=g;lctx.beginPath();lctx.arc(X,Y,R,0,7);lctx.fill();};
+  if(!demo)hole(S.px,S.py-.6,3.2);if(S.fire)hole(S.fire.x+.5,S.fire.y+.5,3.5+Math.sin(tNow*9)*.1);if(S.hut&&S.hut.built)hole(S.hut.x+S.hut.w/2,S.hut.y+S.hut.h,2.2);
+  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(lightCv,0,0);ctx.setTransform(dpr,0,0,dpr,0,0);}
+ if(bridgeUI)bridgeDraw();
+}
+
+/* ---------- HUD ---------- */
+function compassSvg(){return`<svg viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="32" r="29" fill="#fbf6ea" stroke="#1f2a2e" stroke-width="2"/><path d="M32 8l6 24h-12z" fill="#e5533d"/><path d="M32 56l6-24h-12z" fill="#8a8f96"/>
+ <g font-size="11" font-weight="700" text-anchor="middle" fill="#1f2a2e"><text x="32" y="8" dy="3" fill="#e5533d">N</text><text x="32" y="62">S</text><text x="58" y="36">Ø</text><text x="6" y="36">V</text></g></svg>`;}
+$('#compass').innerHTML=compassSvg();
+let lastMis='',lastInv='';
+function hud(){
+ $('#mMad').style.width=S.mad+'%';$('#mVar').style.width=S.varme+'%';
+ const night=S.dayT>=DAY,dusk=S.dayT>=DUSK;$('#clock').textContent=`Dag ${S.day} · ${night?'nat':dusk?'aften':S.dayT<60?'morgen':'dag'}`;
+ const tv=tideVal();$('#tide').textContent=(tv<.3?'Lavvande':tv>.7?'Højvande':tideRising()?'Vandet stiger':'Vandet falder');
+ const m=MIS[S.mission];const ms=m?`${m.who}|${m.goal()}|${m.prog()}`:'done';
+ if(ms!==lastMis){lastMis=ms;if(m){$('#mWho').textContent=`Opgave ${S.mission+1} af ${MIS.length} · ${m.who}`;$('#mGoal').textContent=m.goal();$('#mProg').textContent=m.prog();}
+  else{$('#mWho').textContent='Kapitel 1 klaret';$('#mGoal').textContent='Udforsk øen og byg videre';$('#mProg').textContent=`${S.stars.length} opdagelsesstjerner`;}}
+ const iv=JSON.stringify(S.inv);if(iv!==lastInv){lastInv=iv;$('#bl').innerHTML=INV.filter(([k])=>S.inv[k]>0||['stamme','braedt','sten','baer'].includes(k)).map(([k,n])=>`<div class="panel chip" title="${n}">${IC[k]} ${S.inv[k]}</div>`).join('');}
+}
+function showHud(on){['#tl','#mission','#tr','#bl','#br'].forEach(s=>$(s).hidden=!on);}
+
+/* ---------- knapper ---------- */
+const ACT={
+ close:()=>closeModal(),
+ newgame:()=>{const s=newState({grade:selGrade,name:$('#nm').value.trim(),color:selColor,tts:$('#ttsChk').checked});startGame(s,true);},
+ cont:()=>{const s=loadSave();if(s)startGame(s,false);},
+ pipNext:()=>nextSay(),
+ speak:()=>{if(cur)speak(cur.text,true);},
+ readpage:b=>{const c=CON.find(c=>c.id===b.dataset.id);speak(c.t+'. '+c.txt(S.concepts[c.id]),true);},
+ book:()=>{if(modal==='done')closeModal();openBook();},
+ build:()=>{if(build){build=null;renderBuild();}else openBuild();},
+ btype:b=>{build.type=b.dataset.t;build.rect=null;renderBuild();},
+ bcancel:()=>{build=null;renderBuild();},
+ bplace:()=>placeBuild(),
+ hint:()=>{const h=hints(),i=S.hint[S.mission]||0;S.hint[S.mission]=i+1;say('Pip',h[i%h.length]);},
+ eat:()=>{if(S.mad>95){say('Pip','Du er helt mæt.');return;}if(S.inv.maelk>0){S.inv.maelk--;}else if(S.inv.baer>0){S.inv.baer--;}else{say('Pip','Du har ikke noget mad. Bærbuskene har røde bær.');return;}S.mad=Math.min(100,S.mad+20);sfx('pick');floater(S.px,S.py-1,'Mmm!');},
+ compass:()=>say('Pip',S.grade>=4?'Kompasset viser N for nord, Ø for øst, S for syd og V for vest. Skoven ligger mod nord, vulkanen mod nordøst og stranden mod syd.':'Kompasset viser N for nord. Nord er opad. Skoven ligger mod nord, og stranden ligger mod syd.'),
+ sawm:()=>{sawN=Math.max(1,sawN-1);openSaw();},sawp:()=>{sawN=Math.min(S.inv.stamme,sawN+1);openSaw();},sawgo:()=>doSaw(),
+ morning:()=>morning(),
+ btest:()=>bridgeTest(),bbuild:()=>bridgeBuild(),
+ settings:()=>openSettings(),
+ setg:b=>{S.grade=+b.dataset.g;lastMis='';openSettings();save();},
+ togtts:()=>{S.tts=!S.tts;openSettings();save();},togsnd:()=>{S.sound=!S.sound;openSettings();save();},
+ tomenu:()=>{save();closeModal();showStart();},
+ wipe:()=>{openModal('wipe','<h2>Slet øen?</h2><p>Alt på denne ø bliver slettet fra enheden. Det kan ikke fortrydes.</p><div class="acts"><button class="pri" data-act="settings">Nej, behold den</button><button data-act="wipe2">Ja, slet</button></div>');},
+ wipe2:()=>{try{localStorage.removeItem(KEY);}catch(e){}closeModal();showStart();}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=ACT[b.dataset.act];if(f)f(b,e);});
+function openSettings(){
+ openModal('settings',`<h2>Menu</h2><label class="f">Klassetrin</label><div class="seg">${[2,3,4,5].map(g=>`<button data-act="setg" data-g="${g}" class="${S.grade===g?'on':''}">${g}. klasse</button>`).join('')}</div>
+ <p class="small">Tal, hjælp og opgaver følger klassetrinnet. Du kan skifte når som helst.</p>
+ <div class="tog"><button class="sm" data-act="togtts">${S.tts?'Slå oplæsning fra':'Slå oplæsning til'}</button><button class="sm" data-act="togsnd">${S.sound?'Slå lyd fra':'Slå lyd til'}</button></div>
+ <p class="small">Oplæsning bruger kun en dansk stemme, der er installeret på enheden.</p>
+ <h3>Sådan spiller du</h3><p>Tryk på jorden for at gå, og tryk på ting for at bruge dem. På en computer kan du også gå med piletasterne og bruge ting med mellemrum. Spørg Pip, hvis du sidder fast.</p>
+ <h3>Om spillet</h3><p class="small">Lysø er en gratis prototype til 2.–5. klasse, bygget på udkastene til de nye fagplaner i matematik og natur/teknologi. Ingen reklamer, ingen konti, ingen sporing. Spillet gemmer kun på denne enhed og sender ingen data.</p>
+ <div class="acts"><button data-act="wipe">Slet øen</button><button data-act="tomenu">Til startmenuen</button><button class="pri" data-act="close">Spil videre</button></div>`);
+}
+
+/* ---------- start ---------- */
+let selGrade=3,selColor=COLORS[0];
+function showStart(){demo=true;S=newState({grade:3});reindex();initGoats();build=null;renderBuild();queue=[];cur=null;$('#pip').hidden=true;showHud(false);$('#start').hidden=false;
+ const sv=loadSave();$('#contBox').innerHTML=sv?`<button class="pri" data-act="cont" style="width:100%">Fortsæt på din ø (${sv.grade}. klasse, dag ${sv.day})</button><p class="small" style="text-align:center">eller start forfra herunder</p>`:'';
+ $('#grades').innerHTML=[2,3,4,5].map(g=>`<button data-g="${g}" class="${selGrade===g?'on':''}">${g}. klasse</button>`).join('');
+ $('#colors').innerHTML=COLORS.map(c=>`<button class="sw ${selColor===c?'on':''}" data-c="${c}" style="background:${c}" aria-label="Farve"></button>`).join('');
+ $('#ttsChk').checked=selGrade===2;}
+$('#grades').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selGrade=+b.dataset.g;$('#ttsChk').checked=selGrade===2;[...$('#grades').children].forEach(x=>x.classList.toggle('on',x===b));});
+$('#colors').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selColor=b.dataset.c;[...$('#colors').children].forEach(x=>x.classList.toggle('on',x===b));});
+function startGame(s,fresh){
+ S=s;demo=false;reindex();initGoats();if(fresh)spawnShells(6);$('#start').hidden=true;showHud(true);lastMis='';lastInv='';queue=[];cur=null;
+ if(fresh){say('Pip','Hej! Jeg er Pip, din lille måledrone. Jeg kører på solceller, så om natten bliver jeg søvnig.');
+  say('Pip','Velkommen til Lysø! Øen er skabt af en vulkan under havet. Ingen har boet her før, så vi skal bygge alt fra bunden.');
+  say('Pip','Tryk på jorden for at gå. Tryk på et træ, en sten eller en busk for at samle. Du kan også bruge piletasterne og mellemrum.');}
+ else say('Pip',`Velkommen tilbage! Det er dag ${S.day} på Lysø.`);
+ save();
+}
+let last=performance.now();
+function loop(ts){const dt=Math.min(.05,(ts-last)/1000);last=ts;if(S){update(dt);render();if(!demo){hudT+=dt;if(hudT>.15){hudT=0;hud();}}}requestAnimationFrame(loop);}
+showStart();requestAnimationFrame(loop);
+window.__lyso={get S(){return S},walkable,bfs,ter,T,W,H,BX,BY,SIGN,isEast,buildable,ACT,tap,openBridge,G,spans,capOf,sleep,interact:e=>interact(e),entityAt,setPos:(x,y)=>{S.px=x;S.py=y;},tideVal};
+}
+</script>
+</body>
+</html>
