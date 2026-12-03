@@ -1,0 +1,78 @@
+'use strict';
+/* Lysø – knapper, menuer, start og hovedløkke */
+$('#icMad').innerHTML=IC.mad;$('#icVar').innerHTML=IC.varme;$('#icBook').innerHTML=IC.book;$('#icHam').innerHTML=IC.ham;
+$('#icGear').innerHTML=IC.gear;$('#icBulb').innerHTML=IC.bulb;$('#icEat').innerHTML=IC.baer;$('#pipSpeak').innerHTML=IC.spk;
+const FOODS=['maelk','fisk','groent','baer'];
+const ACT={
+ close:()=>closeModal(),
+ newgame:()=>{const s=newState({grade:selGrade,name:$('#nm').value.trim(),color:selColor,tts:$('#ttsChk').checked});s.lang=selLang;startGame(s,true);},
+ cont:()=>{const s=loadSave();if(s)startGame(s,false);},
+ pipNext:()=>nextSay(),
+ speak:()=>{if(cur)speak(cur.text,true);},
+ readpage:b=>{const c=CON.find(c=>c.id===b.dataset.id);speak(tr(c.t)+'. '+c.txt(S.concepts[c.id]),true);},
+ book:()=>{if(modal)closeModal();openBook();},
+ bookch:b=>{bookCh=+b.dataset.c;openBook();},
+ build:()=>{if(build){build=null;renderBuild();}else openBuild();},
+ btype:b=>{build.type=b.dataset.t;build.rect=null;renderBuild();},
+ bcancel:()=>{build=null;renderBuild();},
+ bplace:()=>placeBuild(),
+ hint:()=>{const m=MIS[S.mission];const h=m?m.hints():['Kig i Feltdagbogen – der står alt det, du har opdaget.','Byg et bål, hvis du ikke har et, så I får det varmere om natten.'];const id=m?m.id:'end';const i=S.hint[id]||0;S.hint[id]=i+1;say('Pip',h[i%h.length]);},
+ eat:()=>{if(S.mad>95){say('Pip','Du er helt mæt.');return;}const k=FOODS.find(k=>(S.inv[k]||0)>0);if(!k){say('Pip','Du har ikke noget mad. Bærbuskene har røde bær.');return;}S.inv[k]--;S.mad=Math.min(100,S.mad+20);sfx('pick');floater(S.px,S.py-1,'Mmm!');},
+ compass:()=>say('Pip',S.grade>=4?'Kompasset viser N for nord, Ø for øst, S for syd og V for vest. Lejren ligger ved sydkysten, gletsjeren mod nord og vulkanen mod nordøst.':'Kompasset viser N for nord. Nord er opad. Gletsjeren ligger mod nord, og stranden ligger mod syd.'),
+ morning:()=>morning(),
+ settings:()=>openSettings(),
+ setg:b=>{S.grade=+b.dataset.g;lastMis='';openSettings();save();},
+ setlang:b=>{S.lang=b.dataset.l;lastMis='';lastInv='';applyLang();openSettings();save();},
+ togtts:()=>{S.tts=!S.tts;openSettings();save();},togsnd:()=>{S.sound=!S.sound;openSettings();save();},
+ tomenu:()=>{save();closeModal();showStart();},
+ parents:()=>openParents(),
+ wipe:()=>{openModal('wipe',`<h2>${tr('Slet øen?')}</h2><p>${tr('Alt på denne ø bliver slettet fra enheden. Det kan ikke fortrydes.')}</p><div class="acts"><button class="pri" data-act="settings">${tr('Nej, behold den')}</button><button data-act="wipe2">${tr('Ja, slet')}</button></div>`);},
+ wipe2:()=>{try{localStorage.removeItem(KEY);}catch(e){}closeModal();showStart();}
+};
+Object.assign(ACT,ACT_EXTRA);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=ACT[b.dataset.act];if(f)f(b,e);});
+function applyLang(){document.documentElement.lang=S.lang;document.querySelectorAll('[data-t]').forEach(el=>{if(!el.dataset.da)el.dataset.da=el.textContent;el.textContent=tr(el.dataset.da.trim());});$('#compass').innerHTML=compassSvg();}
+function openSettings(){
+ openModal('settings',`<h2>${tr('Menu')}</h2><label class="f">${tr('Klassetrin')}</label><div class="seg">${[2,3,4,5].map(g=>`<button data-act="setg" data-g="${g}" class="${S.grade===g?'on':''}">${g}. ${tr('klasse')}</button>`).join('')}</div>
+ <p class="small">${tr('Tal, hjælp og opgaver følger klassetrinnet. Du kan skifte når som helst.')}</p>
+ <label class="f">${tr('Sprog')}</label><div class="seg"><button data-act="setlang" data-l="da" class="${S.lang==='da'?'on':''}">Dansk</button><button data-act="setlang" data-l="en" class="${S.lang==='en'?'on':''}">English</button></div>
+ <div class="tog"><button class="sm" data-act="togtts">${tr(S.tts?'Slå oplæsning fra':'Slå oplæsning til')}</button><button class="sm" data-act="togsnd">${tr(S.sound?'Slå lyd fra':'Slå lyd til')}</button></div>
+ <p class="small">${tr('Oplæsning bruger kun en stemme, der er installeret på enheden.')}</p>
+ <h3>${tr('Sådan spiller du')}</h3><p>${tr('Tryk på jorden for at gå, og tryk på ting for at bruge dem. På en computer kan du også gå med piletasterne og bruge ting med mellemrum. Spørg Pip, hvis du sidder fast.')}</p>
+ <h3>${tr('Om spillet')}</h3><p class="small">${tr('Lysø er et gratis spil til 2.–5. klasse, bygget på udkastene til de nye fagplaner i matematik og natur/teknologi. Ingen reklamer, ingen konti, ingen sporing. Spillet gemmer kun på denne enhed og sender ingen data.')}</p>
+ <div class="acts"><button data-act="wipe">${tr('Slet øen')}</button><button data-act="parents">${tr('Til voksne')}</button><button data-act="tomenu">${tr('Til startmenuen')}</button><button class="pri" data-act="close">${tr('Spil videre')}</button></div>`);
+}
+/* oversigt til lærere og forældre – kun ud fra det, der er gemt på enheden */
+function openParents(){
+ const rows=CON.map(c=>`<tr><td>${c.ch}. ${tr(CHAP[c.ch].title)}</td><td>${tr(c.t)}</td><td>${S.concepts[c.id]?`${tr('Opdaget dag')} ${S.concepts[c.id].day}`:'–'}</td></tr>`).join('');
+ const sk=Object.entries(S.skill).map(([k,v])=>`<li>${tr(k)}: ${v.lvl>0?tr('går let – tallene er gjort lidt sværere'):v.lvl<0?tr('lidt svært – spillet giver mere hjælp'):tr('passende')}</li>`).join('');
+ openModal('parents',`<h2>${tr('Til lærere og forældre')}</h2>
+ <p>${tr('Her kan du se, hvad barnet har opdaget. Der er ingen karakterer. Oplysningerne findes kun på denne enhed.')}</p>
+ <p>${tr('Klassetrin')}: <b>${S.grade}.</b> · ${tr('Dage på øen')}: <b>${S.day}</b> · ${tr('Kapitler klaret')}: <b>${S.chDone.length}</b> · <span class="stars">${tr('Stjerner')}: ${S.stars.length}</span></p>
+ <table class="tbl"><thead><tr><th>${tr('Kapitel')}</th><th>${tr('Begreb')}</th><th>${tr('Status')}</th></tr></thead><tbody>${rows}</tbody></table>
+ ${sk?`<h3>${tr('Tilpasning undervejs')}</h3><ul>${sk}</ul>`:''}
+ <h3>${tr('Snak om det bagefter')}</h3><p>${tr('Spørg fx: Hvad byggede du i dag? Hvordan fandt du ud af, hvor mange stammer du skulle bruge? Hvorfor holdt broen – eller hvorfor faldt den?')}</p>
+ <div class="acts"><button class="pri" data-act="close">${tr('Luk')}</button></div>`);
+}
+/* ---------- start ---------- */
+let selGrade=3,selColor=COLORS[0],selLang='da';
+function showStart(){demo=true;S=newState({grade:3});S.open=[1,2,3,4,5];placeNpcs();reindex();initGoats();buildFog(S.open);build=null;renderBuild();queue=[];cur=null;$('#pip').hidden=true;showHud(false);$('#start').hidden=false;
+ const sv=loadSave();$('#contBox').innerHTML=sv?`<button class="pri" data-act="cont" style="width:100%">Fortsæt på din ø (${sv.grade}. klasse, dag ${sv.day})</button><p class="small" style="text-align:center">eller start forfra herunder</p>`:'';
+ $('#grades').innerHTML=[2,3,4,5].map(g=>`<button data-g="${g}" class="${selGrade===g?'on':''}">${g}. klasse</button>`).join('');
+ $('#colors').innerHTML=COLORS.map(c=>`<button class="sw ${selColor===c?'on':''}" data-c="${c}" style="background:${c}" aria-label="Farve"></button>`).join('');
+ $('#ttsChk').checked=selGrade===2;}
+$('#grades').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selGrade=+b.dataset.g;$('#ttsChk').checked=selGrade===2;[...$('#grades').children].forEach(x=>x.classList.toggle('on',x===b));});
+$('#colors').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selColor=b.dataset.c;[...$('#colors').children].forEach(x=>x.classList.toggle('on',x===b));});
+$('#langs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selLang=b.dataset.l;[...$('#langs').children].forEach(x=>x.classList.toggle('on',x===b));});
+function startGame(s,fresh){
+ S=s;demo=false;placeNpcs();reindex();initGoats();buildFog(S.open);if(fresh)spawnShells(6);$('#start').hidden=true;showHud(true);lastMis='';lastInv='';queue=[];cur=null;applyLang();
+ if(fresh){say('Pip','Hej! Jeg er Pip, din lille måledrone. Jeg kører på solceller, så om natten bliver jeg søvnig.');
+  say('Pip','Velkommen til Lysø! Øen er skabt af en vulkan under havet. Ingen har boet her før, så vi skal bygge alt fra bunden. Det meste af øen er stadig skjult i tåge.');
+  say('Pip','Tryk på jorden for at gå. Tryk på et træ, en sten eller en busk for at samle. Du kan også bruge piletasterne og mellemrum.');}
+ else say('Pip',`${tr('Velkommen tilbage! Det er dag')} ${S.day} ${tr('på Lysø')}.`);
+ save();
+}
+let last=performance.now();
+function loop(ts){const dt=Math.min(.05,(ts-last)/1000);last=ts;if(S){update(dt);render();if(!demo){hudT+=dt;if(hudT>.15){hudT=0;hud();}}}requestAnimationFrame(loop);}
+buildTerrain();showStart();requestAnimationFrame(loop);
+window.__lyso={get S(){return S},walkable,bfs,ter,T,W,H,BX,BY,isEast,buildable,ACT,tap,G,sleep,interact,entityAt,E,addEnt,setPos:(x,y)=>{S.px=x;S.py=y;},tideVal,reg,MIS,CON,checkMission};
