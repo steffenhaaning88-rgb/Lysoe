@@ -75,4 +75,4 @@ function startGame(s,fresh){
 let last=performance.now();
 function loop(ts){const dt=Math.min(.05,(ts-last)/1000);last=ts;if(S){update(dt);render();if(!demo){hudT+=dt;if(hudT>.15){hudT=0;hud();}}}requestAnimationFrame(loop);}
 buildTerrain();showStart();requestAnimationFrame(loop);
-window.__lyso={get S(){return S},walkable,bfs,ter,T,W,H,BX,BY,isEast,buildable,ACT,tap,G,sleep,interact,entityAt,E,addEnt,setPos:(x,y)=>{S.px=x;S.py=y;},tideVal,reg,MIS,CON,checkMission};
+window.__lyso={get S(){return S},walkable,bfs,ter,T,W,H,BX,BY,isEast,buildable,ACT,tap,G,sleep,interact,entityAt,E,addEnt,setPos:(x,y)=>{S.px=x;S.py=y;},tideVal,reg,MIS,CON,checkMission,get TARGETS(){return typeof TARGETS!=="undefined"?TARGETS:null}};
