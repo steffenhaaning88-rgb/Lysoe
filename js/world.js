@@ -51,11 +51,12 @@ const POS={tent:{x:28,y:40},saw:{x:32,y:40},sign:{x:BX-1,y:43},fire0:null,
 function clearArea(cx,cy,r,to){for(let y=Math.floor(cy-r);y<=cy+r;y++)for(let x=Math.floor(cx-r);x<=cx+r;x++){if(!inMap(x,y))continue;const t=ter[I(x,y)];
  if(Math.hypot(x-cx,y-cy)<=r&&(t===T.SAND||t===T.GRASS||t===T.FOREST||t===T.CLIFF||t===T.BASALT))ter[I(x,y)]=to||T.GRASS;}}
 clearArea(CAMP.x,CAMP.y,5);
+const NOOBJ=[];
 function genObjs(){
  const o=[],near=(x,y,p,r)=>Math.hypot(x-p.x,y-p.y)<r;
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const i=I(x,y),t=ter[i],r=hash(x,y,7),rgn=reg[i],east=isEast(x,y),v=hash(x,y,3);
-  if(near(x,y,CAMP,5.5)||near(x,y,POS.sign,2))continue;
+  if(near(x,y,CAMP,5.5)||near(x,y,POS.sign,2)||NOOBJ.some(q=>near(x,y,q,q.r)))continue;
   if(t===T.SAND){if(r>.955)o.push({k:'rock',x,y,st:0,u:2});continue;}
   if(t===T.BASALT){if(r>.9)o.push({k:'rock',x,y,st:0,u:2});continue;}
   if(t===T.SNOW){if(r>.93)o.push({k:'rock',x,y,st:0,u:2});else if(r<.05&&Math.hypot(x-GL.x,y-GL.y)>8)o.push({k:'pine',x,y,st:0,v});continue;}

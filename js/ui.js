@@ -2,7 +2,7 @@
 /* Lysø – knapper, menuer, start og hovedløkke */
 $('#icMad').innerHTML=IC.mad;$('#icVar').innerHTML=IC.varme;$('#icBook').innerHTML=IC.book;$('#icHam').innerHTML=IC.ham;
 $('#icGear').innerHTML=IC.gear;$('#icBulb').innerHTML=IC.bulb;$('#icEat').innerHTML=IC.baer;$('#pipSpeak').innerHTML=IC.spk;
-const FOODS=['maelk','fisk','groent','baer'];
+const FOODS=['suppe',...FOODKEYS.filter(k=>k!=='suppe'),'baer'];
 const ACT={
  close:()=>closeModal(),
  newgame:()=>{const s=newState({grade:selGrade,name:$('#nm').value.trim(),color:selColor,tts:$('#ttsChk').checked});s.lang=selLang;startGame(s,true);},

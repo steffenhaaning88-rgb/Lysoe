@@ -48,7 +48,7 @@ HOOKS.night.push(()=>{const h=E('hut');return h&&h.built?{b:12,name:'Hytten'}:nu
 HOOKS.morning.push(()=>{if(E('fold')){S.inv.maelk+=3;floater(S.px,S.py-1,'+3 '+tr('mælk'));return tr('Gederne gav 3 portioner mælk.');}});
 
 /* ---------- byggemenu ---------- */
-BUILDS.hut={label:'Hytte',size:true,max:8,show:()=>true,avail:()=>{const h=E('hut');return !h||!h.built;},suggest:()=>!E('hut'),
+BUILDS.hut={label:'Hytte',size:true,max:8,show:()=>true,avail:()=>{const h=E('hut');return !h||!h.built;},suggest:()=>MIS[S.mission]&&MIS[S.mission].id==='hutplan',
  info:(r,ri)=>{const g=G(),cost=ri.a+ri.p;let html=`<div>${tr('Gulv')}: ${aTxt(r)}. ${tr('Vægge')}: ${pTxt(r)}.</div><div>${tr('Hytten koster')} <b>${ri.a} + ${ri.p} = ${cost} ${tr('brædder')}</b>.</div>`;
   if(ri.bad)html+=`<div class="bad">${ri.bad} ${tr('felter er optaget (røde). Flyt firkanten.')}</div>`;
   if(ri.a<g.hutMin)html+=`<div class="bad">${tr('Gulvet skal være mindst')} ${g.hutMin} ${tr('felter')}.</div>`;

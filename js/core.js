@@ -33,6 +33,7 @@ const MIS=[];     // alle opgaver i rækkefølge
 const CON=[];     // sider i Feltdagbogen
 const CHAP={};    // kapitler
 const ACT_EXTRA={};
+const FOODKEYS=['maelk','fisk'];
 const HOOKS={morning:[],night:[],tick:[],start:[]};
 
 let S=null,demo=true,objAt=new Map(),entGrid=new Int16Array(W*H),goats=[],floaters=[],acting=null,path=null,pending=null,build=null,modal=null;
@@ -179,7 +180,7 @@ function shelterBonus(){let b=6,name='Teltet';HOOKS.night.forEach(f=>{const r=f(
 function sleep(){
  const g=G(),need=TEAM*g.por;
  const eatB=Math.min(S.inv.baer,need);S.inv.baer-=eatB;let ate=eatB;
- for(const k of ['maelk','fisk','groent']){const n=Math.min(S.inv[k]||0,need-ate);if(n>0){S.inv[k]-=n;ate+=n;}}
+ for(const k of FOODKEYS){const n=Math.min(S.inv[k]||0,need-ate);if(n>0){S.inv[k]-=n;ate+=n;}}
  const sh=shelterBonus(),fireE=E('fire');let fire=0;if(fireE&&S.inv.stamme>=2){S.inv.stamme-=2;fire=6;}
  const out=g.out-(S.open.includes(4)&&S.ch4cold?2:0),inside=out+sh.b+fire;
  const madTxt=S.grade===2?`${tr('Holdet er')} ${TEAM} ${tr('forskere, og hver spiser')} ${g.por} ${tr('portioner')}: ${Array(TEAM).fill(g.por).join(' + ')} = ${need} ${tr('portioner')}.`
@@ -366,7 +367,7 @@ function render(){
  // skyggen af skyer
  clouds.forEach(c=>{c.x+=c.v*.016;if(c.x>W+8)c.x=-8;const X=c.x*TS-camX,Y=c.y*TS-camY;ctx.fillStyle='rgba(20,40,60,.07)';ctx.beginPath();ctx.ellipse(X,Y,c.s*TS,c.s*TS*.55,0,0,7);ctx.ellipse(X+c.s*TS*.7,Y+TS*.4,c.s*TS*.6,c.s*TS*.4,0,0,7);ctx.fill();});
  // flade ting
- S.ents.forEach(e=>{const K=KINDS[e.k];if(K.flat&&!e.hidden)K.draw(e);});
+ S.ents.forEach(e=>{const K=KINDS[e.k];if(K.flat&&!e.hidden&&isOpen(e.x,e.y))K.draw(e);});
  // ting og figurer sorteret efter y
  const list=[];
  for(const o of S.objs){if(o.x<x0-1||o.x>x1+1||o.y<y0-1||o.y>y1+3||!isOpen(o.x,o.y))continue;
@@ -375,7 +376,7 @@ function render(){
    if(o.k==='tree'||o.k==='pine'){if(o.st>0)drawSprite(c,stumpSprite());else drawSprite(c,treeSprite(o.v,o.k),Math.sin(tNow*1.3+o.x*.7+o.y*.3)*.035);}
    else if(o.k==='rock'){if(o.st>0){c.fillStyle='#6d7278';c.beginPath();c.arc(18,34,4,0,7);c.arc(30,36,3,0,7);c.fill();}else drawSprite(c,rockSprite(hash(o.x,o.y,2)));}
    else drawSprite(c,bushSprite(o.st===0?1:0));})});}
- S.ents.forEach(e=>{const K=KINDS[e.k];if(!K.flat&&!e.hidden&&K.draw)list.push({y:e.y+(e.h||1)-.1,f:()=>K.draw(e)});});
+ S.ents.forEach(e=>{const K=KINDS[e.k];if(!K.flat&&!e.hidden&&K.draw&&isOpen(e.x,e.y))list.push({y:e.y+(e.h||1)-.1,f:()=>K.draw(e)});});
  const mwho=MIS[S.mission]&&!demo?MIS[S.mission].who:null;
  NPCS.forEach(n=>{if(!isOpen(Math.floor(n.x),Math.floor(n.y)))return;list.push({y:n.y,f:()=>at(n.x-.5,n.y-.75,c=>{drawPerson(c,n.c,n.hat,1,0,Math.sin(tNow*2+n.x)*1);label(c,n.id,24,-8);
   if(mwho===n.id){const b=Math.sin(tNow*4)*3;c.fillStyle='#ffd84a';c.strokeStyle='#1f2a2e';c.lineWidth=2;c.beginPath();c.arc(24,-30+b,10,0,7);c.fill();c.stroke();c.fillStyle='#1f2a2e';c.font='bold 16px sans-serif';c.fillText('!',24,-24+b);}})});});
