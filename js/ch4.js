@@ -79,7 +79,7 @@ CON.push(
 function placeStake(x,y){
  S.stakes=S.stakes||[];const t=TARGETS[S.stakes.length];if(!t)return;
  if(x===t.x&&y===t.y){S.stakes.push({x,y});addEnt({k:'stake',x,y,lbl:String.fromCharCode(65+S.stakes.length-1)});skill('koordinater',true);sfx('pick');burst(x+.5,y+.5,'#2d7dd2',10);
-  say('Pip',S.stakes.length<3?`Måler ${S.stakes.length} sidder fast! Næste: ${coordTxt(TARGETS[S.stakes.length])}.`:'Alle tre målere er sat op!');checkMission();}
+  say('Pip',S.stakes.length<3?`${tr(`Måler ${S.stakes.length} sidder fast!`)} ${tr('Næste')}: ${coordTxt(TARGETS[S.stakes.length])}.`:'Alle tre målere er sat op!');checkMission();}
  else{skill('koordinater',false);const dx=x-VARDE.x,dy=VARDE.y-y;say('Pip',S.grade>=4?`Det felt er (${dx}, ${dy}). Vi skal til (${t.dx}, ${t.dy}).`:`Det felt er ${dx} mod øst og ${dy} mod nord. Vi skal ${t.dx} mod øst og ${t.dy} mod nord.`);}
 }
 /* ---------- temperaturgraf ---------- */

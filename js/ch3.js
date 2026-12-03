@@ -147,7 +147,7 @@ function openRobot(){
 }
 function renderRobot(){
  const g=G(),cell=48;const cells=RMAP.map((r,y)=>[...r].map((ch,x)=>`<rect x="${x*cell}" y="${y*cell}" width="${cell-2}" height="${cell-2}" rx="6" fill="${ch==='L'?'#e8833a':'#3a3638'}"/>${ch==='G'?`<g transform="translate(${x*cell+23},${y*cell+23})"><path d="M-6 16l3-26h6l3 26z" fill="#f4f1ea"/><rect x="-5" y="-2" width="10" height="5" fill="#d62839"/><rect x="-5" y="-18" width="10" height="7" fill="#ffe36b"/></g>`:''}${ch==='P'?`<circle cx="${x*cell+23}" cy="${y*cell+23}" r="12" fill="#9aa0a6"/>`:''}`).join('')).join('');
- const sym={u:'↑ N',d:'↓ S',l:'← V',r:'→ Ø',p:tr('Saml'),o:tr('Læg')};
+ const sym={u:'↑ N',d:'↓ S',l:tr('← V'),r:tr('→ Ø'),p:tr('Saml'),o:tr('Læg')};
  const chips=rob.prog.map((c,i)=>`<button class="sm" data-act="rchip" data-i="${i}" style="background:#fff">${sym[c.c]}${c.n>1?' ×'+c.n:''}</button>`).join('')||`<span class="small">${tr('Tryk på klodserne herunder for at bygge et program.')}</span>`;
  const lim=g.chipMax?`<p class="small">${tr('Robotten kan højst huske')} <b>${g.chipMax}</b> ${tr('klodser.')} ${tr('Tryk på en klods i programmet for at gentage den flere gange.')}</p>`:`<p class="small">${tr('Tryk på en klods i programmet for at fjerne den.')}</p>`;
  openModal('robot',`<h2>${tr('Robotten')}</h2><p>${tr('Få robotten til at hente en sten (grå) og lægge den ved vejrfyret. Undgå lavaen (orange).')}</p>

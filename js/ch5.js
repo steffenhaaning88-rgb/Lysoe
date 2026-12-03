@@ -57,7 +57,7 @@ MIS.push(
   start:()=>moveNpc('Malik',BAL.x+1.5,BAL.y+.5),
   intro:()=>G().bal==='hak'?`Ballonsonden vejer ${G().balW} kg. Når luften inde i ballonen bliver varm, bliver den lettere end luften udenfor, og så stiger ballonen. Hvert hak på brænderen løfter ${G().balStep} kg mere.`:`Ballonsonden vejer ${G().balW} gram. Varm luft er lettere end kold luft. Hver kubikmeter luft løfter 100 gram for hver 10 grader, den er varmere end luften udenfor. Udenfor er der ${fmt(G().tOut)} grader.`,
   done:()=>!!S.balloonUp,ok:()=>unlock('varmluft'),
-  hints:()=>{const g=G();return g.bal==='hak'?[`Tæl i spring på ${g.balStep}, til du når ${g.balW}.`,`${g.balW} ÷ ${g.balStep} = ?`,'Hvis ballonen ikke løfter sig, så skru et hak mere op.']:[`Hvor mange grader varmere er luften inde end ude? Inde minus ude${g.tOut<0?' – og husk, at ude er under 0':''}.`,'Løft = kubikmeter × (antal 10-grader-spring) × 100 gram.',`Prøv en større ballon, så behøver luften ikke være så varm.`];}},
+  hints:()=>{const g=G();return g.bal==='hak'?[`Tæl i spring på ${g.balStep}, til du når ${g.balW}.`,`${g.balW} ÷ ${g.balStep} = ?`,'Hvis ballonen ikke løfter sig, så skru et hak mere op.']:[tr('Hvor mange grader varmere er luften inde end ude? Inde minus ude.')+(g.tOut<0?' '+tr('Husk, at ude er under 0.'):''),'Løft = kubikmeter × (antal 10-grader-spring) × 100 gram.',`Prøv en større ballon, så behøver luften ikke være så varm.`];}},
  {ch:5,id:'height',who:'Ingrid',goal:()=>tr('Læs sondens målinger'),prog:()=>tr('Tryk på ballonsonden'),
   intro:()=>'Sonden har målt temperaturen, mens den steg op gennem luften. Tryk på ballonsonden og se grafen. Hvad sker der med temperaturen, jo højere man kommer op?',
   done:()=>!!S.concepts.hojde,

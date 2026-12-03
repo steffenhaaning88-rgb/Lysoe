@@ -116,8 +116,11 @@ function speak(t,force){
 }
 
 /* ---------- oversættelse (engelsk som valg) ---------- */
+
 const EN={};
-const tr=s=>S&&S.lang==='en'&&EN[s]?EN[s]:s;
+const NUMRE=/[−-]?\d+(?:[.,]\d+)?/g;
+const gradeLbl=g=>S&&S.lang==="en"?`Grade ${g}`:`${g}. klasse`;
+function tr(s){if(!S||S.lang!=='en'||typeof s!=='string')return s;const d=EN[s];if(d!==undefined)return d;const nums=s.match(NUMRE);if(!nums)return s;const t=EN[s.replace(NUMRE,'#')];if(t===undefined)return s;let i=0;return t.replace(/#/g,()=>nums[i++]);}
 
 /* ---------- beskeder ---------- */
 let queue=[],cur=null,pipTimer=0;
@@ -130,7 +133,7 @@ function toast(t){const d=document.createElement('div');d.textContent=t;$('#toas
 function floater(x,y,txt){floaters.push({x,y,t:0,txt});}
 
 /* ---------- tilpasning undervejs ---------- */
-function skill(id,ok){const s=S.skill[id]=S.skill[id]||{ok:0,bad:0,lvl:0};if(ok){s.ok++;s.bad=0;if(s.ok>=3){s.lvl=Math.min(1,s.lvl+1);s.ok=0;}}else{s.bad++;s.ok=0;if(s.bad>=2){s.lvl=Math.max(-1,s.lvl-1);s.bad=0;}}}
+function skill(id,ok){const s=S.skill[id]=S.skill[id]||{ok:0,bad:0,lvl:0};if(ok){s.ok++;s.bad=0;if(s.ok>=3){s.lvl=Math.min(1,s.lvl+1);s.ok=0;}}else{s.bad++;s.ok=0;if(s.bad>=2){s.lvl=Math.max(-1,s.lvl-1);s.bad=0;setTimeout(()=>{const m=MIS[S.mission];if(m&&m.hints){const h=m.hints();say('Pip',`${tr('Her er et tip:')} ${tr(h[Math.min(h.length-1,1)])}`);}},700);}}}
 const lvl=id=>(S.skill[id]||{lvl:0}).lvl;
 
 /* ---------- opgaver og kapitler ---------- */
@@ -162,7 +165,7 @@ function openBook(){
  const list=CON.filter(c=>c.ch===bookCh),n=Object.keys(S.concepts).length;
  const h=`<h2>${tr('Feltdagbog')}${S.name?' – '+esc(S.name):''}</h2><p>${n} ${tr('af')} ${CON.length} ${tr('opdagelser')} · <span class="stars">${S.stars.length} ${tr('opdagelsesstjerner')}</span></p>
  <div class="seg" style="margin:8px 0 12px">${chs.map(c=>`<button class="sm ${c===bookCh?'on':''}" data-act="bookch" data-c="${c}">${c}. ${tr(CHAP[c].title)}</button>`).join('')}</div><div class="pages">`+
- list.map(c=>S.concepts[c.id]?`<div class="page"><svg class="ill" viewBox="0 0 200 110">${c.svg}</svg><h4>${tr(c.t)}</h4><p>${c.txt(S.concepts[c.id])}</p><button class="sm" data-act="readpage" data-id="${c.id}">${IC.spk} ${tr('Læs op')}</button></div>`
+ list.map(c=>S.concepts[c.id]?`<div class="page"><svg class="ill" viewBox="0 0 200 110">${S.lang==="en"?c.svg.replace(/>Ø</g,">E<").replace(/>V</g,">W<"):c.svg}</svg><h4>${tr(c.t)}</h4><p>${c.txt(S.concepts[c.id])}</p><button class="sm" data-act="readpage" data-id="${c.id}">${IC.spk} ${tr('Læs op')}</button></div>`
   :`<div class="page lock">${tr('Endnu ikke opdaget')}</div>`).join('')+'</div>'+
  (S.stars.length?`<h3>${tr('Opdagelsesstjerner')}</h3>`+S.stars.map(s=>`<div>${IC.star} ${tr(s.txt)}</div>`).join(''):'')+
  `<div class="acts"><button data-act="parents">${tr('Til voksne')}</button><button class="pri" data-act="close">${tr('Luk')}</button></div>`;
@@ -428,7 +431,7 @@ function hud(){
  const night=S.dayT>=DAY,dusk=S.dayT>=DUSK;$('#clock').textContent=`${tr('Dag')} ${S.day} · ${tr(night?'nat':dusk?'aften':S.dayT<60?'morgen':'dag')}`;
  const tv=tideVal();$('#tide').textContent=tr(tv<.3?'Lavvande':tv>.7?'Højvande':tideRising()?'Vandet stiger':'Vandet falder');
  const m=MIS[S.mission];const ms=m?`${m.who}|${m.goal()}|${m.prog()}|${S.lang}`:'done'+S.lang;
- if(ms!==lastMis){lastMis=ms;if(m){$('#mWho').textContent=`${tr('Kapitel')} ${m.ch} · ${tr('Opgave')} ${MIS.filter(x=>x.ch===m.ch).indexOf(m)+1} ${tr('af')} ${MIS.filter(x=>x.ch===m.ch).length} · ${m.who}`;$('#mGoal').textContent=m.goal();$('#mProg').textContent=m.prog();}
+ if(ms!==lastMis){lastMis=ms;if(m){$('#mWho').textContent=`${tr('Kapitel')} ${m.ch} · ${tr('Opgave')} ${MIS.filter(x=>x.ch===m.ch).indexOf(m)+1} ${tr('af')} ${MIS.filter(x=>x.ch===m.ch).length} · ${m.who}`;$('#mGoal').textContent=tr(m.goal());$('#mProg').textContent=tr(m.prog());}
   else{$('#mWho').textContent=tr('Hele Lysø er klaret');$('#mGoal').textContent=tr('Udforsk øen og byg videre');$('#mProg').textContent=`${S.stars.length} ${tr('opdagelsesstjerner')}`;}}
  const iv=JSON.stringify(S.inv)+S.lang;if(iv!==lastInv){lastInv=iv;$('#bl').innerHTML=INV.filter(([k])=>S.inv[k]>0||BASEINV.includes(k)).map(([k,n])=>`<div class="panel chip" title="${tr(n)}">${IC[k]} ${S.inv[k]||0}</div>`).join('');}
 }

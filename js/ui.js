@@ -33,7 +33,7 @@ Object.assign(ACT,ACT_EXTRA);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=ACT[b.dataset.act];if(f)f(b,e);});
 function applyLang(){document.documentElement.lang=S.lang;document.querySelectorAll('[data-t]').forEach(el=>{if(!el.dataset.da)el.dataset.da=el.textContent;el.textContent=tr(el.dataset.da.trim());});$('#compass').innerHTML=compassSvg();}
 function openSettings(){
- openModal('settings',`<h2>${tr('Menu')}</h2><label class="f">${tr('Klassetrin')}</label><div class="seg">${[2,3,4,5].map(g=>`<button data-act="setg" data-g="${g}" class="${S.grade===g?'on':''}">${g}. ${tr('klasse')}</button>`).join('')}</div>
+ openModal('settings',`<h2>${tr('Menu')}</h2><label class="f">${tr('Klassetrin')}</label><div class="seg">${[2,3,4,5].map(g=>`<button data-act="setg" data-g="${g}" class="${S.grade===g?'on':''}">${gradeLbl(g)}</button>`).join('')}</div>
  <p class="small">${tr('Tal, hjælp og opgaver følger klassetrinnet. Du kan skifte når som helst.')}</p>
  <label class="f">${tr('Sprog')}</label><div class="seg"><button data-act="setlang" data-l="da" class="${S.lang==='da'?'on':''}">Dansk</button><button data-act="setlang" data-l="en" class="${S.lang==='en'?'on':''}">English</button></div>
  <div class="tog"><button class="sm" data-act="togtts">${tr(S.tts?'Slå oplæsning fra':'Slå oplæsning til')}</button><button class="sm" data-act="togsnd">${tr(S.sound?'Slå lyd fra':'Slå lyd til')}</button></div>
@@ -45,10 +45,10 @@ function openSettings(){
 /* oversigt til lærere og forældre – kun ud fra det, der er gemt på enheden */
 function openParents(){
  const rows=CON.map(c=>`<tr><td>${c.ch}. ${tr(CHAP[c.ch].title)}</td><td>${tr(c.t)}</td><td>${S.concepts[c.id]?`${tr('Opdaget dag')} ${S.concepts[c.id].day}`:'–'}</td></tr>`).join('');
- const sk=Object.entries(S.skill).map(([k,v])=>`<li>${tr(k)}: ${v.lvl>0?tr('går let – tallene er gjort lidt sværere'):v.lvl<0?tr('lidt svært – spillet giver mere hjælp'):tr('passende')}</li>`).join('');
+ const sk=Object.entries(S.skill).map(([k,v])=>{const c=CON.find(c=>c.id===k);return`<li>${tr(c?c.t:k)}: ${v.lvl>0?tr('går let'):v.lvl<0?tr('lidt svært – Pip giver ekstra tip og hjælp'):tr('passende')}</li>`;}).join('');
  openModal('parents',`<h2>${tr('Til lærere og forældre')}</h2>
  <p>${tr('Her kan du se, hvad barnet har opdaget. Der er ingen karakterer. Oplysningerne findes kun på denne enhed.')}</p>
- <p>${tr('Klassetrin')}: <b>${S.grade}.</b> · ${tr('Dage på øen')}: <b>${S.day}</b> · ${tr('Kapitler klaret')}: <b>${S.chDone.length}</b> · <span class="stars">${tr('Stjerner')}: ${S.stars.length}</span></p>
+ <p>${tr('Klassetrin')}: <b>${gradeLbl(S.grade)}</b> · ${tr('Dage på øen')}: <b>${S.day}</b> · ${tr('Kapitler klaret')}: <b>${S.chDone.length}</b> · <span class="stars">${tr('Stjerner')}: ${S.stars.length}</span></p>
  <table class="tbl"><thead><tr><th>${tr('Kapitel')}</th><th>${tr('Begreb')}</th><th>${tr('Status')}</th></tr></thead><tbody>${rows}</tbody></table>
  ${sk?`<h3>${tr('Tilpasning undervejs')}</h3><ul>${sk}</ul>`:''}
  <h3>${tr('Snak om det bagefter')}</h3><p>${tr('Spørg fx: Hvad byggede du i dag? Hvordan fandt du ud af, hvor mange stammer du skulle bruge? Hvorfor holdt broen – eller hvorfor faldt den?')}</p>
@@ -56,14 +56,16 @@ function openParents(){
 }
 /* ---------- start ---------- */
 let selGrade=3,selColor=COLORS[0],selLang='da';
-function showStart(){demo=true;S=newState({grade:3});S.open=[1,2,3,4,5];placeNpcs();reindex();initGoats();buildFog(S.open);build=null;renderBuild();queue=[];cur=null;$('#pip').hidden=true;showHud(false);$('#start').hidden=false;
- const sv=loadSave();$('#contBox').innerHTML=sv?`<button class="pri" data-act="cont" style="width:100%">Fortsæt på din ø (${sv.grade}. klasse, dag ${sv.day})</button><p class="small" style="text-align:center">eller start forfra herunder</p>`:'';
- $('#grades').innerHTML=[2,3,4,5].map(g=>`<button data-g="${g}" class="${selGrade===g?'on':''}">${g}. klasse</button>`).join('');
+function showStart(){demo=true;S=newState({grade:3});S.open=[1,2,3,4,5];placeNpcs();reindex();initGoats();buildFog(S.open);build=null;renderBuild();queue=[];cur=null;$('#pip').hidden=true;showHud(false);$('#start').hidden=false;renderStart();}
+let langPicked=false;
+function renderStart(){
+ const sv=loadSave();if(sv&&sv.lang&&!langPicked)selLang=sv.lang;S.lang=selLang;[...$('#langs').children].forEach(x=>x.classList.toggle('on',x.dataset.l===selLang));applyLang();$('#nm').placeholder=tr('Fx Feltforsker');$('#contBox').innerHTML=sv?`<button class="pri" data-act="cont" style="width:100%">${tr('Fortsæt på din ø')} (${gradeLbl(sv.grade)}, ${tr('dag')} ${sv.day})</button><p class="small" style="text-align:center">${tr('eller start forfra herunder')}</p>`:'';
+ $('#grades').innerHTML=[2,3,4,5].map(g=>`<button data-g="${g}" class="${selGrade===g?'on':''}">${gradeLbl(g)}</button>`).join('');
  $('#colors').innerHTML=COLORS.map(c=>`<button class="sw ${selColor===c?'on':''}" data-c="${c}" style="background:${c}" aria-label="Farve"></button>`).join('');
  $('#ttsChk').checked=selGrade===2;}
 $('#grades').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selGrade=+b.dataset.g;$('#ttsChk').checked=selGrade===2;[...$('#grades').children].forEach(x=>x.classList.toggle('on',x===b));});
 $('#colors').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selColor=b.dataset.c;[...$('#colors').children].forEach(x=>x.classList.toggle('on',x===b));});
-$('#langs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selLang=b.dataset.l;[...$('#langs').children].forEach(x=>x.classList.toggle('on',x===b));});
+$('#langs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selLang=b.dataset.l;langPicked=true;renderStart();});
 function startGame(s,fresh){
  S=s;demo=false;placeNpcs();reindex();initGoats();buildFog(S.open);if(fresh)spawnShells(6);$('#start').hidden=true;showHud(true);lastMis='';lastInv='';queue=[];cur=null;applyLang();
  if(fresh){say('Pip','Hej! Jeg er Pip, din lille måledrone. Jeg kører på solceller, så om natten bliver jeg søvnig.');
