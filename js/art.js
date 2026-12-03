@@ -28,13 +28,14 @@ function buildTerrain(){
   else t=cls===0?T.SEA:cls===1?T.TIDAL:cls===2?T.SAND:cls===3?T.GRASS:cls===4?T.CLIFF:T.CRATER;
   const tx=clamp(Math.floor(u+.5),0,W-1),ty=clamp(Math.floor(v+.5),0,H-1);
   const n=vnoise(u,v,1.6,5);let c=tcol(t,tx,ty,n);
+  if(cls===3){let ws=0,acc=[0,0,0];for(let k=0;k<4;k++){const [nx,ny]=nb[k];if(tv(nx,ny)!==3)continue;const tt=ter[I(clamp(nx,0,W-1),clamp(ny,0,H-1))];const cc=tcol(tt,0,0,n);const ww=w[k]*w[k];ws+=ww;acc=acc.map((q,i)=>q+cc[i]*ww);}if(ws>0)c=acc.map(q=>q/ws);}
   if(t===T.SEA){const k=clamp(b*1.6,0,1);c=c.map((q,i)=>q+(PAL.shal[i]-q)*k*k);}
   if(t===T.LAKE||t===T.RIVER){const k=clamp(b*1.4,0,1);c=c.map((q,i)=>q+(PAL.shal[i]+20-q)*k*.6);}
   // skygge ud fra højden (lys fra nordvest)
   const sh=(ev(Math.round(u-.6),Math.round(v-.6))-ev(Math.round(u+.6),Math.round(v+.6)));
   const lit=1+clamp(sh*.09,-.18,.2)+nz*.07+(WATER.has(t)?0:(vnoise(u,v,.25,8)-.5)*.06);
   let r=c[0]*lit,g=c[1]*lit,bb=c[2]*lit;
-  if(t===T.LAVA){const vein=Math.abs(vnoise(u,v,.6,33)-.5);if(vein<.03){r=230;g=110;bb=40;}}
+  if(t===T.LAVA){const vein=Math.abs(vnoise(u,v,1.1,33)-.5);if(vein<.022){r=230;g=110;bb=40;}}
   if(t===T.CRATER){const rr=Math.hypot(u+.5-VO.x,v+.5-VO.y);const k=clamp(1-rr/2.2,0,1);r+=200*k;g+=110*k;bb+=20*k;}
   if(t===T.ICE&&Math.abs(vnoise(u,v,.5,44)-.5)<.018){r=150;g=200;bb=225;}
   // skumkant ved kysten
