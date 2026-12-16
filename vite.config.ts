@@ -27,6 +27,10 @@ const LEGACY_IMPORTS = [
   "import { WHY, whyHtml, whyAnswer } from '/src/content/why.ts';",
   "import { teacherHtml } from '/src/content/teacher.ts';",
   "import { installFreeBuild } from '/src/content/freebuild.ts';",
+  "import { actTime, actYield } from '/src/content/tools.ts';",
+  "import * as EV from '/src/content/events.ts';",
+  "import { installIslandLife } from '/src/content/islandlife.ts';",
+  "import { bridgeBest } from '/src/content/challenges.ts';",
 ];
 const ID = 'virtual:lysoe-legacy';
 
@@ -44,7 +48,7 @@ function legacy(): Plugin {
         return `\n/* ===== legacy/${f}.js ===== */\n` + readFileSync(p, 'utf8').replace(/^'use strict';/, '');
       });
       // Dev/test builds only: lets automated tests reach the game's internals.
-      const hook = debug ? '\nconst __R = R, __PG = PG;\nwindow.__lysoEval = (code) => { const R = __R, PG = __PG; return eval(code); };\n' : '';
+      const hook = debug ? '\nconst __R = R, __PG = PG, __CB = bridgeBest;\nwindow.__lysoEval = (code) => { const R = __R, PG = __PG, __chalBest = __CB; return eval(code); };\n' : '';
       return LEGACY_IMPORTS.join('\n') + parts.join('\n') + hook;
     },
   };

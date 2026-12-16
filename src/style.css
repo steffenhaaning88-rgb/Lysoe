@@ -174,3 +174,24 @@ body.calm *,body.calm *::before,body.calm *::after{animation:none!important;tran
  #modal .acts{display:none!important}
  canvas{display:none!important}
 }
+
+/* v2: tools window and supply boat */
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:8px 0}
+.toolcard,.trade{border:2px solid rgba(31,42,46,.25);border-radius:12px;padding:8px 10px;background:rgba(255,255,255,.45);display:flex;flex-direction:column;gap:4px}
+.toolcard .row{display:flex;align-items:center;gap:8px}
+.toolcard button{margin-top:4px}
+.calc{font-variant-numeric:tabular-nums;opacity:.85;font-size:.95em}
+.trade{margin:8px 0}
+.trade .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.trade .cnt{min-width:1.6em;text-align:center;font-size:1.15em}
+.trade .deal{font-size:1.08em}
+/* v2: challenges */
+.chrow{display:flex;align-items:center;gap:10px;justify-content:space-between;border-bottom:1px solid rgba(31,42,46,.15);padding:8px 0}
+.chrow>div{flex:1}
+.chsvg{width:100%;max-width:520px;display:block;margin:8px auto;border:2px solid rgba(31,42,46,.3);border-radius:10px}
+.chstep{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chstep .cnt{min-width:1.8em;text-align:center;font-size:1.15em}
+.chstep button.on{background:var(--sea);color:#fff;font-weight:700}
+body.sb .chstep button.on{background:#2a6f97}
+#modal .ok{color:#2b8a45;font-weight:700}
+#modal .bad{color:var(--bad);font-weight:700}

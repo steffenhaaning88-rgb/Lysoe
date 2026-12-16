@@ -90,7 +90,7 @@ let last=performance.now();
 const music=new Music(); // v2: music composed by the game (src/audio)
 const ambience=new Ambience();let ambT=1,ambMix=null; // v2: waves, wind, lava, birds, campfire
 const clock=new FixedClock(),quality=new QualityGovernor(()=>{maxDpr=1;resize();terrainGL.setResolution(1);});
-function loop(ts){const real=Math.max(0,(ts-last)/1000);last=ts;frameDt=Math.min(1,real);if(S){clock.advance(real,update);quality.sample(clock.frameTime,frameDt);render();music.update(demo?1:reg[I(clamp(Math.floor(S.px),0,W-1),clamp(Math.floor(S.py),0,H-1))],!demo&&S.dayT>=DUSK,!!S.sound&&S.music!==false);ambT+=frameDt;if(ambT>.25){ambT=0;const f=demo?null:E('fire');ambMix=demo?ambienceMix(30,48):ambienceMix(S.px,S.py,{night:S.dayT>=DUSK-20,fireDist:f?Math.hypot(f.x+.5-S.px,f.y+.5-S.py):undefined});}ambience.update(ambMix,!!S.sound);if(!demo){hudT+=frameDt;if(hudT>.15){hudT=0;hud();}}}requestAnimationFrame(loop);}
+function loop(ts){const real=Math.max(0,(ts-last)/1000);last=ts;frameDt=Math.min(1,real);if(S){clock.advance(real,update);quality.sample(clock.frameTime,frameDt);render();music.update(demo?1:reg[I(clamp(Math.floor(S.px),0,W-1),clamp(Math.floor(S.py),0,H-1))],!demo&&S.dayT>=DUSK,!!S.sound&&S.music!==false);ambT+=frameDt;if(ambT>.25){ambT=0;const f=demo?null:E('fire');ambMix=demo?ambienceMix(30,48):ambienceMix(S.px,S.py,{night:S.dayT>=DUSK-20,fireDist:f?Math.hypot(f.x+.5-S.px,f.y+.5-S.py):undefined});if(!demo&&ambMix){const k=LIFE.stormK();if(k)ambMix.wind=Math.max(ambMix.wind,k);}}ambience.update(ambMix,!!S.sound);if(!demo){hudT+=frameDt;if(hudT>.15){hudT=0;hud();}}}requestAnimationFrame(loop);}
 // v2: the storybook look (src/render/storybook.ts) – default; ?style=classic shows the v1 drawings
 if(SB.STORYBOOK){document.body.classList.add('sb');SB.installPuzzleStyle();
  drawPerson=SB.person;drawPip=SB.pip;drawGoat=SB.goat;treeSprite=SB.tree;rockSprite=SB.rock;bushSprite=SB.bush;stumpSprite=SB.stump;drawBalloon=SB.balloon;
@@ -122,6 +122,9 @@ if(SB.STORYBOOK){document.body.classList.add('sb');SB.installPuzzleStyle();
 }
 // v2: free building after chapter 5 (src/content/freebuild.ts)
 installFreeBuild({BUILDS,KINDS,HOOKS,S:()=>S,at,addEnt,say:(w,t)=>say(w,t),aTxt,isNight:()=>S.dayT>DUSK-20,tNow:()=>tNow});
+// v2: better tools and island events – storm, supply boat, whale (src/content/islandlife.ts)
+const LIFE=installIslandLife({S:()=>S,ACT,HOOKS,openModal,modal:()=>modal,say:(w,t)=>say(w,t),sfx,stars,unlock,CON,at,tNow:()=>tNow,isOpen,camp:{x:28,y:41},save});
+$('#icTool').innerHTML='<svg viewBox="0 0 48 48" width="24" height="24" aria-hidden="true"><path d="M30 6l4 2-16 36-4-2z" fill="#9b6a3c" stroke="#1f2a2e" stroke-width="3"/><path d="M24 10c6-6 16-4 18 4-6 0-11 2-14 6z" fill="#b8c2cc" stroke="#1f2a2e" stroke-width="3"/></svg>';
 if(!terrainGL.ready)buildTerrain();showStart();requestAnimationFrame(loop);
 window.__lyso={get S(){return S},walkable,bfs,ter,T,W,H,BX,BY,isEast,buildable,ACT,tap,G,sleep,interact,entityAt,E,addEnt,setPos:(x,y)=>{S.px=x;S.py=y;},tideVal,reg,MIS,CON,checkMission,get DOCK(){return DOCK},get BAL(){return BAL},get TARGETS(){return typeof TARGETS!=="undefined"?TARGETS:null}};
 

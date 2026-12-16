@@ -294,6 +294,83 @@ async function freeBuildCheck() {
   await page.close();
 }
 
+async function islandLifeCheck() {
+  console.log('\n▶ Tools and island events');
+  const page = await browser.newPage({ viewport: { width: 1100, height: 750 } });
+  const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+  const ev = (c) => page.evaluate((x) => window.__lysoEval(x), c);
+  await page.goto(URL); await page.waitForTimeout(1000);
+  await page.click('[data-act=newgame]'); await page.waitForTimeout(600);
+  const hiddenBefore = await page.isHidden('#toolsBtn');
+  await ev("queue=[];nextSay();S.chDone=[1,2,3];S.toolHello=true;S.inv.braedt=30;S.inv.sten=30;S.inv.stamme=30;S.inv.skal=30;");
+  await page.waitForTimeout(400);
+  const shown = await page.isVisible('#toolsBtn');
+  await page.click('#toolsBtn'); await page.waitForTimeout(300);
+  await page.click('[data-act=toolup][data-id=axe]'); await page.waitForTimeout(200);
+  await page.click('[data-act=toolup][data-id=axe]'); await page.waitForTimeout(200);
+  await page.screenshot({ path: `${OUT}/tools.png` });
+  const axe = await ev("[S.tools.axe,actTime(S,'chop',.8),actYield(S,'chop',1)].join(',')");
+  await ev('closeModal()');
+  // chop a real tree with the new axe
+  const chopped = await ev(`(()=>{const o=S.objs.find(o=>o.k==='tree'&&!o.st);const b=S.inv.stamme;S.px=o.x+.5;S.py=o.y+1.5;interact({k:'tree',o,tiles:[[o.x,o.y]]});return JSON.stringify({b,o:o.x+','+o.y});})()`);
+  await page.waitForTimeout(900);
+  const gotLogs = await ev(`S.inv.stamme-${JSON.parse(chopped).b}`);
+  // storm
+  await ev("S.day=5;morning();queue=[];nextSay();S.dayT=230;S.px=28.5;S.py=42.5;S.inv.stamme=4");
+  await page.waitForTimeout(1300);
+  await page.screenshot({ path: `${OUT}/storm.png` });
+  const storm = await ev("S.ev&&S.ev.id");
+  await ev('sleep()');
+  const night = await page.textContent('#modal');
+  await ev('closeModal()');
+  // supply boat
+  await ev("S.day=9;morning();queue=[];nextSay();S.dayT=40");
+  const boatTile = await ev(`(()=>{const hs=HOOKS.tick.filter(f=>f.at);for(let y=20;y<56;y++)for(let x=0;x<72;x++)for(const h of hs){const r=h.at(x,y);if(r&&r.k==='boat')return JSON.stringify({x,y,shore:r.tiles[0]});}return null;})()`);
+  let traded = 'no boat';
+  if (boatTile) {
+    const b = JSON.parse(boatTile);
+    await ev(`S.px=${b.shore[0]}+.5;S.py=${b.shore[1]}+.5`); await page.waitForTimeout(800);
+    await page.screenshot({ path: `${OUT}/boat.png` });
+    await ev(`tap(${b.x},${b.y})`); await page.waitForTimeout(300);
+    const before = await ev('S.inv.braedt');
+    await page.click('[data-act=boatn][data-i="0"][data-d="1"]'); await page.click('[data-act=boatn][data-i="0"][data-d="1"]');
+    await page.screenshot({ path: `${OUT}/boat-trade.png` });
+    await page.click('[data-act=boatgo][data-i="0"]'); await page.waitForTimeout(200);
+    traded = await ev(`S.inv.braedt-${before}+','+S.ev.trades`);
+    await ev('closeModal()');
+  }
+  // whale
+  await ev("S.day=7;morning();queue=[];nextSay();S.dayT=40");
+  const whale = await ev(`(()=>{const hs=HOOKS.tick.filter(f=>f.at);for(let y=20;y<56;y++)for(let x=0;x<72;x++)for(const h of hs){const r=h.at(x,y);if(r&&r.k==='whale'){S.px=r.tiles[0][0]+.5;S.py=r.tiles[0][1]+.5;return 'found';}}return 'none';})()`);
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: `${OUT}/whale.png` });
+  const whalePage = await ev("!!S.concepts.hval");
+  // challenges from the field journal
+  await ev("S.chDone=[1,2,3,4,5];closeModal();queue=[];nextSay()");
+  await page.click('[data-act=book]'); await page.waitForTimeout(300);
+  await page.click('#modal [data-act=challenges]'); await page.waitForTimeout(200);
+  await page.click('[data-act=chal][data-id=bro]'); await page.waitForTimeout(200);
+  const best = await ev("JSON.stringify(__chalBest(S.grade))");
+  for (const p of JSON.parse(best).pillars) { await page.click(`[data-act=chset][data-k=pillar][data-v="${p}"]`); await page.waitForTimeout(80); }
+  const braceBtns = await page.$$('[data-act=chset][data-k=brace]');
+  for (const b of braceBtns) { const txt = (await b.textContent()).replace('–', '-'); if (JSON.parse(best).braces.includes(txt)) { await b.click(); await page.waitForTimeout(80); } }
+  await page.click('[data-act=chtest]'); await page.waitForTimeout(300);
+  await page.screenshot({ path: `${OUT}/challenge.png` });
+  const chal = await ev("!!(S.chal&&S.chal.bro&&S.chal.bro.done)&&S.stars.some(s=>s.id==='udf-bro')");
+  if (!chal) fail('life', 'the bridge challenge could not be solved through the buttons');
+  await ev('closeModal()');
+  if (!hiddenBefore) fail('life', 'the Tools button showed before chapter 1');
+  if (!shown) fail('life', 'the Tools button did not show after chapter 1');
+  if (axe !== '2,0.4,2') fail('life', `axe upgrade wrong: ${axe}`);
+  if (gotLogs !== 2) fail('life', `the steel axe gave ${gotLogs} logs, expected 2`);
+  if (storm !== 'storm' || !/Storm: −4/.test(night)) fail('life', `storm night wrong: ${storm} / ${night.slice(0, 200)}`);
+  if (traded !== '4,3') fail('life', `boat trade wrong: ${traded}`);
+  if (whale !== 'found' || !whalePage) fail('life', `whale: ${whale}, page ${whalePage}`);
+  for (const e of errors) fail('life', `JS error: ${e.split('\n')[0]}`);
+  if (axe === '2,0.4,2' && gotLogs === 2 && traded === '4,3' && whalePage && chal && !errors.length) console.log('  ✓ tools upgrade and chop faster for 2 logs; storm night is 4° colder; boat traded 2 × 3 shells for 4 planks; whale gave a journal page; bridge challenge solved through the buttons');
+  await page.close();
+}
+
 async function a11yCheck() {
   console.log('\n▶ Accessibility settings');
   for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
@@ -374,6 +451,7 @@ try {
   if (process.env.E2E_ONLY !== 'extras') { await run('da'); await run('en'); }
   await classicSmoke();
   await freeBuildCheck();
+  await islandLifeCheck();
   await a11yCheck();
   await slotsCheck();
   await offlineCheck();

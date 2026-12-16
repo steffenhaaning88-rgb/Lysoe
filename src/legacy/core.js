@@ -34,7 +34,7 @@ const CON=[];     // sider i Feltdagbogen
 const CHAP={};    // kapitler
 const ACT_EXTRA={};
 const FOODKEYS=['maelk','fisk'];
-const HOOKS={morning:[],night:[],tick:[],start:[]};
+const HOOKS={morning:[],night:[],tick:[],start:[],overlay:[],bookActs:[]};
 
 let S=null,demo=true,objAt=new Map(),entGrid=new Int16Array(W*H),goats=[],floaters=[],acting=null,path=null,pending=null,build=null,modal=null;
 let saveT=0,hudT=0,missT=0,nightNag=0;
@@ -177,7 +177,7 @@ function openBook(){
  list.map(c=>S.concepts[c.id]?`<div class="page"><svg class="ill" viewBox="0 0 200 110">${S.lang==="en"?c.svg.replace(/>Ø</g,">E<").replace(/>V</g,">W<"):c.svg}</svg><h4>${tr(c.t)}</h4><p>${c.txt(S.concepts[c.id])}</p><button class="sm" data-act="readpage" data-id="${c.id}">${IC.spk} ${tr('Læs op')}</button></div>`
   :`<div class="page lock">${tr('Endnu ikke opdaget')}</div>`).join('')+'</div>'+
  (S.stars.length?`<h3>${tr('Opdagelsesstjerner')}</h3>`+S.stars.map(s=>`<div>${IC.star} ${tr(s.txt)}</div>`).join(''):'')+
- `<div class="acts"><button data-act="parents">${tr('Til voksne')}</button><button class="pri" data-act="close">${tr('Luk')}</button></div>`;
+ `<div class="acts">${HOOKS.bookActs.map(f=>f()).join('')}<button data-act="parents">${tr('Til voksne')}</button><button class="pri" data-act="close">${tr('Luk')}</button></div>`;
  openModal('book',h);
 }
 
@@ -193,17 +193,20 @@ function sleep(){
  const g=G(),need=TEAM*g.por;
  const eatB=Math.min(S.inv.baer,need);S.inv.baer-=eatB;let ate=eatB;
  for(const k of FOODKEYS){const n=Math.min(S.inv[k]||0,need-ate);if(n>0){S.inv[k]-=n;ate+=n;}}
- const sh=shelterBonus(),fireE=E('fire');let fire=0;if(fireE&&S.inv.stamme>=2){S.inv.stamme-=2;fire=6;}
- const out=g.out-(S.open.includes(4)&&S.ch4cold?2:0),inside=out+sh.b+fire;
+ const sh=shelterBonus(),fireE=E('fire');let fire=0;
+ const storm=EV.activeEvent(S,'storm'),et=EV.evText(S.lang); // v2: island events (src/content/events.ts)
+ if(fireE){if(storm){const sf=EV.stormFire(S.inv.stamme);S.inv.stamme-=sf.use;fire=sf.heat;}else if(S.inv.stamme>=2){S.inv.stamme-=2;fire=6;}}
+ const out0=g.out-(S.open.includes(4)&&S.ch4cold?2:0),out=out0-(storm?EV.STORM_COLD:0),inside=out+sh.b+fire;
  const madTxt=S.grade===2?`${tr('Holdet er')} ${TEAM} ${tr('forskere, og hver spiser')} ${g.por} ${tr('portioner')}: ${Array(TEAM).fill(g.por).join(' + ')} = ${need} ${tr('portioner')}.`
   :`${TEAM} ${tr('forskere')} × ${g.por} ${tr('portioner')} = ${need} ${tr('portioner')}.`;
  let dots='<div class="dots">';let left=ate;for(let i=0;i<TEAM;i++){dots+='<div>';for(let j=0;j<g.por;j++){dots+=`<span class="${left>0?'f':''}"></span>`;left--;}dots+='</div>';}dots+='</div>';
  const madRes=ate>=need?tr('I havde nok. Alle blev mætte!'):`${tr('I havde kun')} ${ate} ${tr('portioner. I vågner lidt sultne. Saml mere mad i morgen.')}`;
- const parts=[fmt(out),`${sh.b}`].concat(fire?['6']:[]);
+ const parts=[fmt(out0)].concat(storm?[fmt(-EV.STORM_COLD)]:[],[`${sh.b}`],fire?[`${fire}`]:[]);
  let tempTxt;
- if(S.grade===2)tempTxt=`${tr('Udenfor er der')} ${fmt(out)} ${tr('grader')}. ${tr(sh.name)} ${tr('giver')} ${sh.b} ${tr('grader mere')}${fire?tr(', og bålet giver 6 grader mere'):''}.`;
- else tempTxt=`${out<0?tr('Frost! '):''}${tr('Udenfor')}: ${fmt(out)} °C. ${tr(sh.name)}: +${sh.b}${fire?'. '+tr('Bålet')+': +6':''}. ${tr('Inde')}: ${parts.join(' + ').replace('+ −','− ')} = ${fmt(inside)} °C.`;
- const tempRes=inside>=14?tr('Det var en lun nat.'):`${tr('Det var en kold nat.')} ${!fireE?tr('Et bål giver 6 grader mere. Det koster 3 sten at bygge.'):!fire?tr('Bålet manglede 2 stammer brænde.'):''}`;
+ if(S.grade===2)tempTxt=`${tr('Udenfor er der')} ${fmt(out0)} ${tr('grader')}.${storm?' '+et.stormNight(EV.STORM_COLD)+'.':''} ${tr(sh.name)} ${tr('giver')} ${sh.b} ${tr('grader mere')}${fire?(fire===6?tr(', og bålet giver 6 grader mere'):', +'+fire):''}.`;
+ else tempTxt=`${out<0?tr('Frost! '):''}${tr('Udenfor')}: ${fmt(out0)} °C.${storm?' '+et.stormNight(EV.STORM_COLD)+' °C.':''} ${tr(sh.name)}: +${sh.b}${fire?'. '+tr('Bålet')+': +'+fire:''}. ${tr('Inde')}: ${parts.join(' + ').replaceAll('+ −','− ')} = ${fmt(inside)} °C.`;
+ const tempRes=(inside>=14?tr('Det var en lun nat.'):`${tr('Det var en kold nat.')} ${!fireE?tr('Et bål giver 6 grader mere. Det koster 3 sten at bygge.'):!fire&&!storm?tr('Bålet manglede 2 stammer brænde.'):''}`)+(storm&&fireE?' '+(fire===6?et.fireFull:fire?et.fireHalf:et.fireNone):'');
+ if(storm&&inside>=14)stars('storm','Klar til stormen');
  const y0=118-5*4.5,th=`<svg viewBox="0 0 60 160" width="44" height="120" style="float:right;margin-left:10px"><rect x="22" y="8" width="16" height="120" rx="8" fill="#fff" stroke="#1f2a2e" stroke-width="2"/><circle cx="30" cy="136" r="16" fill="#e5533d" stroke="#1f2a2e" stroke-width="2"/><rect x="25" y="${clamp(118-(inside+5)*4.5,14,118)}" width="10" height="${clamp((inside+5)*4.5,4,104)+10}" fill="#e5533d"/><path d="M38 ${y0}h8" stroke="#1f2a2e" stroke-width="2"/><text x="47" y="${y0+4}" font-size="10">0</text></svg>`;
  S.mad=ate>=need?100:Math.max(30,Math.round(100*ate/need));S.varme=clamp(40+(inside-8)*10,20,100);
  openModal('night',`<h2>${tr('Nat')} ${S.day} ${tr('på Lysø')}</h2><h3>${IC.mad} ${tr('Aftensmad')}</h3><p>${madTxt}</p>${dots}<p>${madRes}</p><h3>${IC.varme} ${tr('Varme')}</h3>${th}<p>${tempTxt}</p><p>${tempRes}</p>
@@ -292,16 +295,16 @@ function interact(en){
  if(en.k==='ent'){KINDS[en.e.k].use(en.e);return;}
  if(en.use){en.use();return;}
  const o=en.o;
- if(o.k==='tree'||o.k==='pine'){acting={t:0,d:.8,o,kind:'chop'};return;}
- if(o.k==='rock'){acting={t:0,d:.7,o,kind:'mine'};return;}
- if(o.k==='bush'){if(o.st>0){say('Pip','Busken er tom. Der kommer nye bær i morgen.');return;}acting={t:0,d:.5,o,kind:'pick'};return;}
+ if(o.k==='tree'||o.k==='pine'){acting={t:0,d:actTime(S,'chop',.8),o,kind:'chop'};return;}
+ if(o.k==='rock'){acting={t:0,d:actTime(S,'mine',.7),o,kind:'mine'};return;}
+ if(o.k==='bush'){if(o.st>0){say('Pip','Busken er tom. Der kommer nye bær i morgen.');return;}acting={t:0,d:actTime(S,'pick',.5),o,kind:'pick'};return;}
  if(o.k==='shell'){acting={t:0,d:.3,o,kind:'shell'};return;}
 }
 function finishAct(a){
  const o=a.o;
- if(a.kind==='chop'){S.inv.stamme++;S.stats.chopped++;o.st=S.gt+150;floater(o.x+.5,o.y,'+1 '+tr('stamme'));sfx('chop');burst(o.x+.5,o.y+.3,'#d9a86a',10);}
- if(a.kind==='mine'){S.inv.sten++;o.u--;if(o.u<=0)o.st=S.gt+150;floater(o.x+.5,o.y,'+1 '+tr('sten'));sfx('chop');burst(o.x+.5,o.y+.4,'#9aa0a6',8);}
- if(a.kind==='pick'){S.inv.baer+=3;o.st=S.gt+120;floater(o.x+.5,o.y,'+3 '+tr('bær'));sfx('pick');burst(o.x+.5,o.y+.2,'#e24a6b',6);}
+ if(a.kind==='chop'){const n=actYield(S,'chop',1);S.inv.stamme+=n;S.stats.chopped++;o.st=S.gt+150;floater(o.x+.5,o.y,`+${n} `+tr(n>1?'stammer':'stamme'));sfx('chop');burst(o.x+.5,o.y+.3,'#d9a86a',10);}
+ if(a.kind==='mine'){const n=actYield(S,'mine',1);S.inv.sten+=n;o.u--;if(o.u<=0)o.st=S.gt+150;floater(o.x+.5,o.y,`+${n} `+tr('sten'));sfx('chop');burst(o.x+.5,o.y+.4,'#9aa0a6',8);}
+ if(a.kind==='pick'){const n=actYield(S,'pick',3);S.inv.baer+=n;o.st=S.gt+120;floater(o.x+.5,o.y,`+${n} `+tr('bær'));sfx('pick');burst(o.x+.5,o.y+.2,'#e24a6b',6);}
  if(a.kind==='shell'){S.inv.skal++;S.stats.shells++;S.objs.splice(S.objs.indexOf(o),1);objAt.delete(I(o.x,o.y));floater(o.x+.5,o.y,'+1 '+tr('skal'));sfx('pick');}
  checkMission();
 }
@@ -401,7 +404,7 @@ function render(){
  // partikler
  parts.forEach(p=>{ctx.globalAlpha=1-p.t/p.d;ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x*TS-camX,p.y*TS-camY,p.r*TS/48,0,7);ctx.fill();});ctx.globalAlpha=1;
  // tåge
- const fs=(1+Math.sin(tNow*.5)*.01);for(const f of fogChunks){const X=f.cx*TS-camX,Y=f.cy*TS-camY,S2=CH*TS;if(X>vw||Y>vh||X+S2<0||Y+S2<0)continue;ctx.drawImage(f.c,X,Y,S2*fs,S2*fs);}
+ const fs=1.012+Math.sin(tNow*.5)*.01;for(const f of fogChunks){const S2=CH*TS,X=f.cx*TS-camX-S2*(fs-1)/2,Y=f.cy*TS-camY-S2*(fs-1)/2;if(X>vw||Y>vh||X+S2<0||Y+S2<0)continue;ctx.drawImage(f.c,X,Y,S2*fs,S2*fs);} // v2: always a little larger, so no seams between fog pieces
  // fugle og skyer
  birds.forEach(b=>{b.x+=b.v*frameDt;if(b.x>W+4){b.x=-4;b.y=hash(Math.floor(tNow),b.p*10,1)*H;}const X=b.x*TS-camX,Y=b.y*TS-camY+Math.sin(tNow+b.p)*10;if(X<-20||X>vw+20)return;const f=Math.sin(tNow*8+b.p)*5;
   ctx.strokeStyle='#1f2a2e';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X-8,Y-f);ctx.quadraticCurveTo(X-4,Y-4,X,Y);ctx.quadraticCurveTo(X+4,Y-4,X+8,Y-f);ctx.stroke();});
@@ -415,6 +418,7 @@ function render(){
  else if(build&&hover){ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=2;ctx.strokeRect(hover.x*TS-camX,hover.y*TS-camY,TS,TS);}
  floaters=floaters.filter(f=>(f.t+=frameDt)<1.6);floaters.forEach(f=>{ctx.globalAlpha=1-f.t/1.6;ctx.font='bold 19px "Trebuchet MS",sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#1f2a2e';ctx.fillStyle='#fff';
   const x=f.x*TS-camX,y=f.y*TS-camY-f.t*40;ctx.strokeText(f.txt,x,y);ctx.fillText(f.txt,x,y);ctx.globalAlpha=1;});
+ HOOKS.overlay.forEach(f=>f(ctx,vw,vh)); // v2: weather such as the storm (src/content/islandlife.ts)
  // dagens farver og nattens lys
  const d=S.dayT;
  if(d<50){ctx.fillStyle=`rgba(255,190,120,${.12*(1-d/50)})`;ctx.fillRect(0,0,vw,vh);}

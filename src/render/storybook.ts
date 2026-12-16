@@ -681,3 +681,50 @@ export function path(c: Ctx, wT: number, hT: number, seed: number) {
     wash(c, '#c9c2b4', '#ece6da', '#8a8274', [x, y, 16, 16], 1.1);
   }
 }
+
+/* ---------- island events: supply boat, whale, storm ---------- */
+/** The supply boat, drawn on a 2×1-tile box with the captain aboard; it rocks on the waves. */
+export function boat(c: Ctx, t: number) {
+  const rock = Math.sin(t * 1.6) * 0.04, bob = Math.sin(t * 2.1) * 1.5;
+  c.save(); c.translate(48, 34 + bob); c.rotate(rock); c.translate(-48, -34);
+  c.save(); c.globalAlpha = 0.25; c.fillStyle = '#0d3550'; c.beginPath(); c.ellipse(48, 44, 40, 5, 0, 0, 7); c.fill(); c.restore();
+  rr(c, 45, -26, 3, 50, 1); wash(c, '#6a4224', '#93633a', '#36200e', [45, -26, 3, 50], 1.2);
+  poly(c, [[49, -24], [78, 14], [49, 16]]); wash(c, '#f3ead2', '#ffffff', '#cbbf9e', [49, -24, 29, 40], 1.4);
+  poly(c, [[44, -20], [20, 12], [44, 14]]); wash(c, '#e5533d', '#f78a6e', '#9e2f20', [20, -20, 24, 34], 1.4);
+  c.save(); c.translate(52, -14); personBody(c, '#2d5fa8', '#1f2a2e', -1, 0, 0, undefined, { k: 'idle', t }); c.restore();
+  c.beginPath(); c.moveTo(6, 22); c.lineTo(90, 22); c.quadraticCurveTo(84, 42, 70, 44); c.lineTo(24, 44); c.quadraticCurveTo(10, 40, 6, 22); c.closePath();
+  wash(c, '#8a5a32', '#b07c4a', '#4a2c14', [6, 22, 84, 22], 1.8);
+  line(c, [[10, 30], [86, 30]], 1, 'rgba(31,42,46,.5)'); line(c, [[16, 37], [80, 37]], 1, 'rgba(31,42,46,.5)');
+  c.restore();
+  c.save(); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 2; for (let i = 0; i < 3; i++) { const x = 6 + ((t * 10 + i * 30) % 84); c.beginPath(); c.moveTo(x, 46); c.quadraticCurveTo(x + 5, 43, x + 10, 46); c.stroke(); } c.restore();
+}
+/** A whale surfacing: the back rolls over the water, then it blows a spout. `p` runs 0..1 over a 9 s cycle. */
+export function whale(c: Ctx, t: number) {
+  const p = (t % 9) / 9, up = p < 0.45 ? Math.sin((p / 0.45) * Math.PI) : 0;
+  c.save();
+  if (up > 0.02) {
+    c.beginPath(); c.ellipse(48, 34 - up * 9, 36, 10 * up + 1, 0, Math.PI, 0); c.closePath();
+    wash(c, '#3d5568', '#6a8aa0', '#1c2a36', [12, 24 - up * 9, 72, 12], 1.8);
+    c.fillStyle = '#1f2a2e'; c.beginPath(); c.arc(30, 30 - up * 8, 1.6, 0, 7); c.fill();
+    if (p > 0.15 && p < 0.4) { const s = (p - 0.15) / 0.25; c.globalAlpha = 1 - s; c.strokeStyle = '#ffffff'; c.lineWidth = 2.5;
+      for (const dx of [-6, 0, 6]) { c.beginPath(); c.moveTo(40, 26 - up * 9); c.quadraticCurveTo(40 + dx, 6 - s * 14, 40 + dx * 2.2, 2 - s * 10); c.stroke(); } c.globalAlpha = 1; }
+  }
+  if (p > 0.5 && p < 0.8) { const s = (p - 0.5) / 0.3; c.save(); c.translate(70, 34); c.rotate(-0.2); c.globalAlpha = Math.sin(s * Math.PI);
+    poly(c, [[0, 0], [-10, -16 * Math.sin(s * Math.PI)], [0, -9], [10, -16 * Math.sin(s * Math.PI)]]); wash(c, '#3d5568', '#6a8aa0', '#1c2a36', [-10, -16, 20, 16], 1.4); c.restore(); }
+  c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2; c.beginPath(); c.ellipse(48, 35, 40 * (0.6 + up * 0.4), 4, 0, 0, 7); c.stroke();
+  c.restore();
+}
+/** Storm on top of the whole view: a dark sky and slanting rain. `k` is the strength 0..1. */
+export function storm(c: Ctx, vw: number, vh: number, t: number, k: number, calm = false) {
+  if (k <= 0) return;
+  c.save();
+  c.fillStyle = `rgba(30,40,60,${0.28 * k})`; c.fillRect(0, 0, vw, vh);
+  c.strokeStyle = `rgba(210,225,240,${0.45 * k})`; c.lineWidth = 1.3; c.beginPath();
+  const n = Math.round((calm ? 60 : 160) * k), sp = calm ? 0.25 : 1;
+  for (let i = 0; i < n; i++) {
+    const h1 = ((i * 7919) % 1000) / 1000, h2 = ((i * 104729) % 1000) / 1000;
+    const x = ((h1 * vw + t * 260 * sp) % (vw + 60)) - 30, y = ((h2 * vh + t * 700 * sp) % (vh + 40)) - 20;
+    c.moveTo(x, y); c.lineTo(x - 7, y + 16);
+  }
+  c.stroke(); c.restore();
+}
