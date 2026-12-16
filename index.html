@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Lysø – prototype</title>
+<title>Lysø</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2230%22 fill=%22%232a6f97%22/%3E%3Cpath d=%22M10 44c6-10 14-22 22-22s16 12 22 22z%22 fill=%22%236fa35a%22/%3E%3Cpath d=%22M26 26l6-12 6 12z%22 fill=%22%23e8833a%22/%3E%3C/svg%3E">
 <style>
 /* VOICE: varm, nysgerrig feltforsker-notesbog
    IDEA: en nordisk vulkanø set skråt oppefra, som en illustreret feltdagbog
@@ -106,6 +107,23 @@ input[type=text]{font:inherit;font-size:18px;padding:10px 12px;border-radius:12p
 }
 @media(max-width:600px){.lbl{display:none}#compass{width:48px;height:48px}#compass svg{width:48px;height:48px}#tr button{padding:6px 10px}#tl{width:140px}#tide{font-size:13px}#clock{font-size:14px}body.building #mission{display:none}}
 @media(max-width:560px){#start h1{font-size:48px}.card h2{font-size:24px}#pip .txt{font-size:16px}}
+/* Pip skjules, mens et vindue er åbent, så der ikke tales to steder på én gang */
+body:has(#modal:not([hidden])) #pip{display:none}
+/* Smalle skærme: én bundlinje med ressourcer og knapper; Pip og opgaven står over den */
+@media(max-width:820px){
+ #br{flex-direction:row;align-items:flex-end}
+ #bl{max-width:calc(100vw - 150px)}
+ #pip,#buildbar,#mission{bottom:calc(var(--hudb,48px) + 20px)}
+ body:has(#pip:not([hidden])) #mission{display:none}
+}
+@media(max-width:600px){
+ #br .lbl{display:none}
+ #br button{padding:6px 12px}
+ #bl .chip{font-size:14px;padding:3px 7px;gap:2px}
+ #bl .chip svg.i{width:20px;height:20px}
+ #pip{padding:10px 12px;gap:8px}
+ #pip>svg{width:34px;height:34px}
+}
 @media(prefers-reduced-motion:reduce){#toast div{animation:none}}
 </style>
 </head>
@@ -128,8 +146,8 @@ input[type=text]{font:inherit;font-size:18px;padding:10px 12px;border-radius:12p
 </div>
 <div class="hud" id="bl" hidden></div>
 <div class="hud" id="br" hidden>
-  <button data-act="hint"><span id="icBulb"></span> <span data-t>Spørg Pip</span></button>
-  <button data-act="eat"><span id="icEat"></span> <span data-t>Spis</span></button>
+  <button data-act="hint" aria-label="Spørg Pip"><span id="icBulb"></span><span class="lbl"> <span data-t>Spørg Pip</span></span></button>
+  <button data-act="eat" aria-label="Spis"><span id="icEat"></span><span class="lbl"> <span data-t>Spis</span></span></button>
 </div>
 <div id="pip" hidden role="status" aria-live="polite">
   <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><ellipse cx="24" cy="30" rx="18" ry="9" fill="#7d8a93"/><rect x="10" y="17" width="28" height="7" rx="2" fill="#2d5fa8"/><path d="M12 19h24M18 17v7M24 17v7M30 17v7" stroke="#8fb6ea" stroke-width="1"/><circle cx="24" cy="31" r="5" fill="#7ff0ff"/><circle cx="24" cy="31" r="2.5" fill="#fff"/></svg>
