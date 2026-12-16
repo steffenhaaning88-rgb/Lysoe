@@ -1,0 +1,18 @@
+/**
+ * Lysø v2 entry point.
+ * 1. Start the GPU terrain renderer (falls back to v1's canvas terrain without WebGL).
+ * 2. Start the game code. Parts already ported to TypeScript live in src/world, src/engine
+ *    and src/render; the rest still runs from src/legacy (joined by vite.config.ts).
+ */
+import './style.css';
+import { TerrainRenderer } from './render/terrain.ts';
+import { terrainGL } from './render/bridge.ts';
+
+async function boot() {
+  const canvas = document.getElementById('gl') as HTMLCanvasElement;
+  const params = new URLSearchParams(location.search);
+  if (!params.has('canvas')) terrainGL.renderer = await TerrainRenderer.create(canvas);
+  if (!terrainGL.ready) canvas.remove();
+  await import('virtual:lysoe-legacy');
+}
+boot();

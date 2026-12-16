@@ -1,0 +1,44 @@
+import { defineConfig, type Plugin } from 'vite';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+/*
+ * The v1 game was written as classic <script> files that share one global scope.
+ * Until every part is ported to TypeScript, this plugin joins the remaining legacy
+ * files (in their original order) into ONE ES module, so they keep sharing names.
+ * Ported parts are imported at the top of that module instead (see LEGACY_IMPORTS).
+ */
+export const LEGACY_FILES = ['art', 'core', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'en', 'ui'];
+const LEGACY_IMPORTS = [
+  "import { $, W, H, clamp, I, inMap, hash, vnoise, T, WATER, ter, depth, elev, reg, GL, VO, LK, riverX, isEast, regionOf, CAMP, BY, BX, POS, clearArea, NOOBJ, genObjs } from '/src/world/island.ts';",
+  "import { saveGame, loadGame, wipeGame } from '/src/engine/save.ts';",
+  "import { terrainGL } from '/src/render/bridge.ts';",
+];
+const ID = 'virtual:lysoe-legacy';
+
+function legacy(): Plugin {
+  let debug = false;
+  return {
+    name: 'lysoe-legacy',
+    configResolved(c) { debug = c.command === 'serve' || !!process.env.LYSOE_DEBUG; },
+    resolveId: (id) => (id === ID ? '\0' + ID : null),
+    load(id) {
+      if (id !== '\0' + ID) return null;
+      const parts = LEGACY_FILES.map((f) => {
+        const p = resolve(__dirname, 'src/legacy', f + '.js');
+        this.addWatchFile(p);
+        return `\n/* ===== legacy/${f}.js ===== */\n` + readFileSync(p, 'utf8').replace(/^'use strict';/, '');
+      });
+      // Dev/test builds only: lets automated tests reach the game's internals.
+      const hook = debug ? '\nwindow.__lysoEval = (code) => eval(code);\n' : '';
+      return LEGACY_IMPORTS.join('\n') + parts.join('\n') + hook;
+    },
+  };
+}
+
+export default defineConfig({
+  base: './',
+  plugins: [legacy()],
+  build: { target: 'es2020', chunkSizeWarningLimit: 1500 },
+  test: { environment: 'node', include: ['tests/**/*.test.ts'] },
+});

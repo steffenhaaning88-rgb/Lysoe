@@ -53,8 +53,8 @@ function addEnt(e){S.ents.push(e);rebuildGrid();return e;}
 function delEnt(e){S.ents.splice(S.ents.indexOf(e),1);rebuildGrid();}
 function rebuildGrid(){entGrid.fill(-1);S.ents.forEach((e,n)=>{if(e.hidden)return;const w=e.w||1,h=e.h||1;for(let y=e.y;y<e.y+h;y++)for(let x=e.x;x<e.x+w;x++)if(inMap(x,y))entGrid[I(x,y)]=n;});}
 function reindex(){objAt=new Map();for(const o of S.objs)objAt.set(I(o.x,o.y),o);rebuildGrid();}
-function save(){if(demo)return;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
-function loadSave(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');return s&&s.v===2?s:null;}catch(e){return null;}}
+function save(){if(demo)return;saveGame(S);}          // v2: versioned saves, see src/engine/save.ts
+function loadSave(){const s=loadGame();return s&&s.v===2?s:null;}
 
 /* ---------- regler for felter ---------- */
 const tideVal=()=>.5+.5*Math.sin(2*Math.PI*S.gt/TIDE_P+Math.PI);
@@ -355,18 +355,22 @@ function render(){
  tNow=performance.now()/1000;
  let fx,fy;if(demo){fx=36+Math.sin(tNow*.04)*16;fy=34+Math.cos(tNow*.03)*9;}else{fx=S.px;fy=S.py;}
  const mw=W*TS,mh=H*TS;camX=Math.round(mw<vw?(mw-vw)/2:clamp(fx*TS-vw/2,0,mw-vw));camY=Math.round(mh<vh?(mh-vh)/2:clamp(fy*TS-vh/2,0,mh-vh));
- ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#1d5c88';ctx.fillRect(0,0,vw,vh);
- const k=TS/TP;
- for(const ch of chunks){const X=ch.cx*TS-camX,Y=ch.cy*TS-camY,S2=CH*TS;if(X>vw||Y>vh||X+S2<0||Y+S2<0)continue;ctx.drawImage(ch.c,X,Y,S2+.5,S2+.5);}
+ ctx.setTransform(dpr,0,0,dpr,0,0);
  const x0=Math.max(0,Math.floor(camX/TS)),y0=Math.max(0,Math.floor(camY/TS)),x1=Math.min(W-1,Math.ceil((camX+vw)/TS)),y1=Math.min(H-1,Math.ceil((camY+vh)/TS));
- // levende vand
  const tv=tideVal();
+ if(terrainGL.ready){ // v2: terrain, water and tide drawn on the GPU (src/render/terrain.ts)
+  terrainGL.draw({camX,camY,TS,vw,vh,time:tNow,tide:demo?.5+.5*Math.sin(tNow*.2):tv});ctx.clearRect(0,0,vw,vh);
+ }else{
+ ctx.fillStyle='#1d5c88';ctx.fillRect(0,0,vw,vh);
+ for(const ch of chunks){const X=ch.cx*TS-camX,Y=ch.cy*TS-camY,S2=CH*TS;if(X>vw||Y>vh||X+S2<0||Y+S2<0)continue;ctx.drawImage(ch.c,X,Y,S2+.5,S2+.5);}
+ // levende vand
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=I(x,y),t=ter[i];const X=x*TS-camX,Y=y*TS-camY;
   if(t===T.TIDAL){const fl=depth[i]>1-tv*1.1;if(fl){const a=clamp((depth[i]-(1-tv*1.1))*4,0,1);ctx.fillStyle=`rgba(58,150,190,${.55+.4*a})`;ctx.beginPath();ctx.roundRect(X-2,Y-2,TS+4,TS+4,TS*.35);ctx.fill();
     if(a<.6){ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X,Y+TS*.5+Math.sin(tNow*2+x)*3);ctx.quadraticCurveTo(X+TS/2,Y+TS*.3,X+TS,Y+TS*.5+Math.sin(tNow*2+x+1)*3);ctx.stroke();}}}
   else if(t===T.SEA||t===T.LAKE||t===T.RIVER){const h=hash(x,y,3),ph=tNow*(t===T.RIVER?2.4:1)+h*6;
    if(h>.55){const a=(Math.sin(ph)*.5+.5)*.35;ctx.strokeStyle=`rgba(255,255,255,${a})`;ctx.lineWidth=2;const ox=t===T.RIVER?0:((tNow*6+h*40)%TS)-TS/2;const oy=t===T.RIVER?((tNow*18+h*40)%TS):TS*h;
     ctx.beginPath();ctx.moveTo(X+TS*.2+ox,Y+oy);ctx.quadraticCurveTo(X+TS*.4+ox,Y+oy-4,X+TS*.6+ox,Y+oy);ctx.stroke();}}}
+ }
  // skyggen af skyer
  clouds.forEach(c=>{c.x+=c.v*.016;if(c.x>W+8)c.x=-8;const X=c.x*TS-camX,Y=c.y*TS-camY;ctx.fillStyle='rgba(20,40,60,.07)';ctx.beginPath();ctx.ellipse(X,Y,c.s*TS,c.s*TS*.55,0,0,7);ctx.ellipse(X+c.s*TS*.7,Y+TS*.4,c.s*TS*.6,c.s*TS*.4,0,0,7);ctx.fill();});
  // flade ting

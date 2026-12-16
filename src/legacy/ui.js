@@ -27,7 +27,7 @@ const ACT={
  tomenu:()=>{save();closeModal();showStart();},
  parents:()=>openParents(),
  wipe:()=>{openModal('wipe',`<h2>${tr('Slet øen?')}</h2><p>${tr('Alt på denne ø bliver slettet fra enheden. Det kan ikke fortrydes.')}</p><div class="acts"><button class="pri" data-act="settings">${tr('Nej, behold den')}</button><button data-act="wipe2">${tr('Ja, slet')}</button></div>`);},
- wipe2:()=>{try{localStorage.removeItem(KEY);}catch(e){}closeModal();showStart();}
+ wipe2:()=>{wipeGame();closeModal();showStart();}
 };
 Object.assign(ACT,ACT_EXTRA);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=ACT[b.dataset.act];if(f)f(b,e);});
@@ -76,7 +76,7 @@ function startGame(s,fresh){
 }
 let last=performance.now();
 function loop(ts){const dt=Math.min(.05,(ts-last)/1000);last=ts;if(S){update(dt);render();if(!demo){hudT+=dt;if(hudT>.15){hudT=0;hud();}}}requestAnimationFrame(loop);}
-buildTerrain();showStart();requestAnimationFrame(loop);
+if(!terrainGL.ready)buildTerrain();showStart();requestAnimationFrame(loop);
 window.__lyso={get S(){return S},walkable,bfs,ter,T,W,H,BX,BY,isEast,buildable,ACT,tap,G,sleep,interact,entityAt,E,addEnt,setPos:(x,y)=>{S.px=x;S.py=y;},tideVal,reg,MIS,CON,checkMission,get DOCK(){return DOCK},get BAL(){return BAL},get TARGETS(){return typeof TARGETS!=="undefined"?TARGETS:null}};
 
 /* bundlinjens højde styrer, hvor Pip og opgaven står på smalle skærme */
