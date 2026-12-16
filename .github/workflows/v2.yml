@@ -1,5 +1,5 @@
-# Tests Lysø v2 and publishes it to https://steffenhaaning88-rgb.github.io/Lysoe/v2/
-# on every push to the v2 branch. v1 (the rest of the main branch) is never touched.
+# Tests Lysø v2 and publishes it to https://steffenhaaning88-rgb.github.io/Lysoe/
+# on every push to the v2 branch. The old v1 game lives untouched in main/v1/.
 name: Lysø v2
 on:
   push:
@@ -26,13 +26,13 @@ jobs:
         if: always()
         with: { name: screenshots, path: e2e-shots, retention-days: 14 }
       - run: npm run build
-      - name: Publish into main/v2
+      - name: Publish to the root of main (v1/ is left alone)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch --depth=1 origin main
           git worktree add --detach ../main origin/main
-          rm -rf ../main/v2 && cp -r dist ../main/v2
-          cd ../main && git add v2
+          node scripts/publish-into.mjs ../main
+          cd ../main && git add -A
           git commit -m "v2 preview from ${GITHUB_SHA::7}" || exit 0
           git push origin HEAD:main

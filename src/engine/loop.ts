@@ -7,16 +7,20 @@
  * shows fewer frames, but a day still lasts as long as it should.
  */
 export const STEP = 1 / 60;
-/** Never simulate more than this per frame (e.g. after the tab was hidden). */
-export const MAX_FRAME = 0.25;
+/** Never simulate more than this per frame (e.g. after the tab was hidden for a while). */
+export const MAX_FRAME = 1;
 
 export class FixedClock {
   private acc = 0;
   /** Seconds of real time per frame, smoothed – used to pick the drawing quality. */
   frameTime = 1 / 60;
+  /** Longest gap between two frames since the last resetStats() – for tests and diagnostics. */
+  maxGap = 0;
+  resetStats(): void { this.maxGap = 0; }
 
   /** Runs `update(STEP)` as many times as real time requires; returns the number of steps. */
   advance(realDt: number, update: (dt: number) => void): number {
+    this.maxGap = Math.max(this.maxGap, realDt);
     const dt = Math.max(0, Math.min(MAX_FRAME, realDt));
     this.frameTime += (dt - this.frameTime) * 0.05;
     this.acc += dt;

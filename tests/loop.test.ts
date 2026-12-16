@@ -10,10 +10,16 @@ describe('fixed clock', () => {
   it('runs at real speed at 60 fps', () => expect(simulate(60, 10)).toBeCloseTo(10, 1));
   it('runs at real speed at 10 fps (v1 ran at half speed here)', () => expect(simulate(10, 10)).toBeCloseTo(10, 1));
   it('runs at real speed at 7 fps', () => expect(simulate(7, 10)).toBeCloseTo(10, 1));
+  it('runs at real speed with uneven frames up to 1 s apart', () => {
+    const c = new FixedClock(); let game = 0, real = 0;
+    for (let i = 0; i < 200; i++) { const dt = i % 10 === 0 ? 0.9 : 0.02; real += dt; c.advance(dt, (d) => { game += d; }); }
+    expect(game / real).toBeGreaterThan(0.99);
+    expect(c.maxGap).toBeCloseTo(0.9);
+  });
   it('does not jump ahead after a long pause', () => {
     const c = new FixedClock(); let n = 0;
     c.advance(30, () => n++);
-    expect(n * STEP).toBeLessThanOrEqual(0.25 + 1e-9);
+    expect(n * STEP).toBeLessThanOrEqual(1 + 1e-9);
   });
 });
 

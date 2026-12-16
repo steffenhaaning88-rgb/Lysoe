@@ -25,9 +25,9 @@ Spil direkte på https://steffenhaaning88-rgb.github.io/Lysoe/ eller åbn `index
 - Dansk og engelsk, og teksten kan læses højt med en stemme, der er installeret på enheden.
 - Feltdagbogen samler alle opdagelser, og der er en side til lærere og forældre (kun lokalt).
 
-## Lysø 2 (under udvikling)
+## Lysø 2
 
-Branchen `v2` er den nye version af spillet. Den kan prøves på https://steffenhaaning88-rgb.github.io/Lysoe/v2/, mens den gamle version kører videre som før. Gemte øer fra den gamle version hentes automatisk ind (og bliver liggende, så den gamle version stadig virker).
+Spillet på https://steffenhaaning88-rgb.github.io/Lysoe/ er nu version 2 (koden ligger i branchen `v2`). Den gamle version kan stadig spilles på https://steffenhaaning88-rgb.github.io/Lysoe/v1/. Gemte øer fra den gamle version hentes automatisk ind (og bliver liggende, så den gamle version stadig virker).
 
 Nyt indtil nu:
 - Vite + TypeScript + PixiJS. Øen tegnes på grafikkortet med bløde, naturlige overgange, levende hav og åer, og tidevandet ses nu glide ind og ud over stranden.
@@ -44,7 +44,7 @@ npm test            enhedstests (Vitest)
 npm run i18n        find danske tekster uden engelsk oversættelse
 npm run e2e         spil alle opgaver igennem i en browser (skærmbilleder i e2e-shots/)
 npm run build       byg til dist/
-npm run deploy      byg og udgiv til /Lysoe/v2/ (sker også automatisk ved push til v2)
+npm run deploy      byg og udgiv til /Lysoe/ (sker også automatisk ved push til v2)
 ```
 
 ### Struktur i v2
