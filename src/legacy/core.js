@@ -146,7 +146,7 @@ const lvl=id=>(S.skill[id]||{lvl:0}).lvl;
 function checkMission(){
  const m=MIS[S.mission];if(!m)return;
  if(S.missionShown!==S.mission){S.missionShown=S.mission;if(m.start)m.start();say(m.who,m.intro());}
- if(m.done()){if(m.ok)m.ok();sfx('win');toast(tr('Opgave klaret!'));S.mission++;
+ if(m.done()){if(m.ok)m.ok();sfx('win');cheerUntil=tNow+1.8;cheerWho=m.who;toast(tr('Opgave klaret!'));S.mission++;
   const nx=MIS[S.mission];if(!nx||nx.ch!==m.ch){chapterDone(m.ch);}else checkMission();save();}
 }
 function stars(id,txt){if(S.stars.some(s=>s.id===id))return;S.stars.push({id,txt});toast(tr('Opdagelsesstjerne')+': '+tr(txt));sfx('win');}
@@ -348,7 +348,7 @@ function move(dx,dy){const r=.28,bl=(x,y)=>!walkable(Math.floor(x-r),Math.floor(
  if(!bl(S.px+dx,S.py))S.px+=dx;if(!bl(S.px,S.py+dy))S.py+=dy;}
 
 /* ---------- tegning ---------- */
-let tNow=0;
+let tNow=0,cheerUntil=0,cheerWho=null; // v2: the player and the mission's scientist cheer when a task is done
 function at(x,y,fn){ctx.save();ctx.translate(x*TS-camX,y*TS-camY);ctx.scale(TS/48,TS/48);fn(ctx);ctx.restore();}
 function label(c,txt,x,y,size){c.font=`bold ${size||13}px "Trebuchet MS",sans-serif`;c.textAlign='center';c.lineWidth=3.5;c.strokeStyle='rgba(255,255,255,.95)';c.strokeText(txt,x,y);c.fillStyle='#1f2a2e';c.fillText(txt,x,y);}
 function render(){
@@ -385,12 +385,13 @@ function render(){
    else drawSprite(c,bushSprite(o.st===0?1:0));})});}
  S.ents.forEach(e=>{const K=KINDS[e.k];if(!K.flat&&!e.hidden&&K.draw&&isOpen(e.x,e.y))list.push({y:e.y+(e.h||1)-.1,f:()=>K.draw(e)});});
  const mwho=MIS[S.mission]&&!demo?MIS[S.mission].who:null;
- NPCS.forEach(n=>{if(!isOpen(Math.floor(n.x),Math.floor(n.y)))return;list.push({y:n.y,f:()=>at(n.x-.5,n.y-.75,c=>{drawPerson(c,n.c,n.hat,1,0,Math.sin(tNow*2+n.x)*1);const ly=SB.STORYBOOK?-18:0;label(c,n.id,24,-8+ly);
+ NPCS.forEach(n=>{if(!isOpen(Math.floor(n.x),Math.floor(n.y)))return;list.push({y:n.y,f:()=>at(n.x-.5,n.y-.75,c=>{drawPerson(c,n.c,n.hat,demo||S.px>=n.x?1:-1,0,Math.sin(tNow*2+n.x)*1,undefined,tNow<cheerUntil&&cheerWho===n.id?{k:'cheer',t:tNow}:{k:'idle',t:tNow+n.x*1.7});const ly=SB.STORYBOOK?-18:0;label(c,n.id,24,-8+ly);
   if(mwho===n.id){const b=Math.sin(tNow*4)*3+ly;c.fillStyle='#ffd84a';c.strokeStyle='#1f2a2e';c.lineWidth=2;c.beginPath();c.arc(24,-30+b,10,0,7);c.fill();c.stroke();c.fillStyle='#1f2a2e';c.font='bold 16px sans-serif';c.fillText('!',24,-24+b);}})});});
  goats.forEach(g=>list.push({y:g.y,f:()=>at(g.x-.5,g.y-.7,c=>drawGoat(c,g.w))}));
  HOOKS.tick.forEach(h=>{if(h.draw)h.draw(list);});
  if(!demo){const moving=!!(path&&path.length)||['arrowleft','arrowright','arrowup','arrowdown','w','a','s','d'].some(k=>keys[k]);
-  list.push({y:S.py,f:()=>at(S.px-.5,S.py-.85,c=>{drawPerson(c,S.color,'#1f2a2e',S.face,moving?(S.walkT||0)*12:0,moving?-Math.abs(Math.sin((S.walkT||0)*12))*1.5:0);
+  const pose=acting?{k:acting.kind==='chop'?'chop':acting.kind==='mine'?'mine':'pick',p:acting.t/acting.d,t:tNow}:tNow<cheerUntil?{k:'cheer',t:tNow}:moving?{k:'walk',t:tNow}:S.varme<30?{k:'shiver',t:tNow}:{k:'idle',t:tNow};
+  list.push({y:S.py,f:()=>at(S.px-.5,S.py-.85,c=>{drawPerson(c,S.color,'#1f2a2e',S.face,moving?(S.walkT||0)*12:0,moving?-Math.abs(Math.sin((S.walkT||0)*12))*1.5:0,undefined,pose);
    if(acting){c.strokeStyle='#fff';c.lineWidth=5;c.beginPath();c.arc(24,-12,10,-Math.PI/2,-Math.PI/2+acting.t/acting.d*Math.PI*2);c.stroke();}})});
   list.push({y:S.py+.01,f:()=>at(S.px-.5-S.face*.6,S.py-1.7,c=>drawPip(c,S.dayT>DUSK,tNow))});}
  list.sort((a,b)=>a.y-b.y).forEach(e=>e.f());

@@ -80,9 +80,35 @@ let last=performance.now();
 const music=new Music(); // v2: music composed by the game (src/audio)
 const clock=new FixedClock(),quality=new QualityGovernor(()=>{maxDpr=1;resize();terrainGL.setResolution(1);});
 function loop(ts){const real=Math.max(0,(ts-last)/1000);last=ts;frameDt=Math.min(1,real);if(S){clock.advance(real,update);quality.sample(clock.frameTime,frameDt);render();music.update(demo?1:reg[I(clamp(Math.floor(S.px),0,W-1),clamp(Math.floor(S.py),0,H-1))],!demo&&S.dayT>=DUSK,!!S.sound&&S.music!==false);if(!demo){hudT+=frameDt;if(hudT>.15){hudT=0;hud();}}}requestAnimationFrame(loop);}
-// v2 style sample (?style=storybook): new drawings for people, Pip, goats, trees, rocks, bushes and the tent
-if(SB.STORYBOOK){drawPerson=SB.person;drawPip=SB.pip;drawGoat=SB.goat;treeSprite=SB.tree;rockSprite=SB.rock;bushSprite=SB.bush;stumpSprite=SB.stump;
- KINDS.tent.draw=e=>at(e.x,e.y,c=>SB.tent(c));}
+// v2: the storybook look (src/render/storybook.ts) – default; ?style=classic shows the v1 drawings
+if(SB.STORYBOOK){document.body.classList.add('sb');
+ drawPerson=SB.person;drawPip=SB.pip;drawGoat=SB.goat;treeSprite=SB.tree;rockSprite=SB.rock;bushSprite=SB.bush;stumpSprite=SB.stump;drawBalloon=SB.balloon;
+ drawHut=h=>at(h.x,h.y,c=>{SB.hut(c,h,S.dayT>DUSK,!!E('lamp'));label(c,h.built?tr('Hytte'):`${h.got} / ${h.need} ${tr('brædder')}`,h.w*24,h.built?-26:-8,h.built?13:17);});
+ const K=(k,f)=>{KINDS[k].draw=f;};
+ K('tent',e=>at(e.x,e.y,c=>SB.tent(c)));
+ K('saw',e=>at(e.x,e.y,c=>{SB.saw(c);label(c,tr('Savbuk'),24,-14,12);}));
+ K('sign',e=>at(e.x,e.y,c=>SB.sign(c,tr('BRO?'))));
+ K('bridge',e=>at(e.x,e.y,c=>SB.bridge(c,e.w||2)));
+ K('fire',e=>at(e.x,e.y,c=>{const lit=S.dayT>DUSK-20;SB.fire(c,lit,tNow);if(lit&&Math.random()<.15)burst(e.x+.5,e.y+.3,'#ffb347',1,1.5);}));
+ K('fold',e=>at(e.x,e.y,c=>SB.fold(c,e.w,e.h)));
+ K('spring',e=>at(e.x,e.y,c=>SB.spring(c,!E('boulder'),tNow)));
+ K('boulder',e=>at(e.x,e.y,c=>{SB.boulder(c);label(c,tr('Kampesten'),24,-12,12);}));
+ K('greenhouse',e=>at(e.x,e.y,c=>{SB.greenhouse(c,e.w,e.h,!!e.grown);label(c,tr('Drivhus'),e.w*24,-e.h*48*.3,13);}));
+ K('wstation',e=>at(e.x,e.y,c=>{SB.wstation(c,tNow);label(c,tr('Vejrstation'),24,-8,12);}));
+ K('pot',e=>at(e.x,e.y,c=>{SB.pot(c,tNow);label(c,tr('Gryde'),24,-6,12);}));
+ K('sample',e=>at(e.x,e.y,c=>{SB.sample(c,e.id,tNow+e.x);label(c,'?',24,4,16);}));
+ K('shop',e=>at(e.x,e.y,c=>{SB.shop(c);label(c,tr('Værksted'),24,-6,12);}));
+ K('solar',e=>at(e.x,e.y,c=>SB.solar(c,S.dayT<DUSK,tNow,e.x)));
+ K('wind',e=>at(e.x,e.y,c=>SB.wind(c,tNow,e.x)));
+ K('battery',e=>at(e.x,e.y,c=>{const p=power();SB.battery(c,clamp(p.stored/Math.max(1,p.capT),0,1));label(c,tr('Batteri'),24,-4,12);}));
+ K('fyr',e=>at(e.x,e.y,c=>{SB.fyr(c,!!S.fyrLit,tNow);label(c,tr('Vejrfyret'),24,-72,13);}));
+ K('varde',e=>at(e.x,e.y,c=>{SB.varde(c);label(c,tr('Varde'),24,-8,12);}));
+ K('stake',e=>at(e.x,e.y,c=>{SB.stake(c);label(c,e.lbl,24,-6,12);}));
+ K('phut',e=>at(e.x,e.y,c=>{SB.phut(c,!!e.built,S.dayT>DUSK);if(e.built&&Math.random()<.1)burst(e.x+1.55,e.y,'#e9ecef',1,1);label(c,tr(e.built?'Polarhytte':'Polarhytte?'),48,-6,13);}));
+ K('raftsite',e=>at(e.x,e.y,c=>{SB.raftsite(c,!!S.raft,tr('Flåde?'));if(S.raft)label(c,tr('Flåde'),24,4,12);}));
+ K('dock',e=>at(e.x,e.y,c=>{SB.dock(c,tNow);label(c,tr('Molen'),-110,10,13);}));
+ K('balloon',e=>{const up=!!S.balloonUp;at(e.x,e.y,c=>{SB.balloonBase(c,up,tNow);label(c,tr('Ballonsonde'),24,-4,12);});if(up)at(e.x,e.y-4.2+Math.sin(tNow*.8)*.15,c=>SB.balloon(c,1));});
+}
 if(!terrainGL.ready)buildTerrain();showStart();requestAnimationFrame(loop);
 window.__lyso={get S(){return S},walkable,bfs,ter,T,W,H,BX,BY,isEast,buildable,ACT,tap,G,sleep,interact,entityAt,E,addEnt,setPos:(x,y)=>{S.px=x;S.py=y;},tideVal,reg,MIS,CON,checkMission,get DOCK(){return DOCK},get BAL(){return BAL},get TARGETS(){return typeof TARGETS!=="undefined"?TARGETS:null}};
 

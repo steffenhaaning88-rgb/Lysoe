@@ -119,3 +119,29 @@ body:has(#modal:not([hidden])) #pip{display:none}
 @media(prefers-reduced-motion:reduce){#toast div{animation:none}}
 canvas#gl{position:fixed;inset:0;display:block;pointer-events:none}
 .card details{margin:10px 0}.card summary{cursor:pointer;font-weight:700}
+
+/* ---------- storybook theme (body.sb): paper, ink borders, offset ink shadows ---------- */
+body.sb{--paper:#fbf3e2;--ink:#2e2622}
+body.sb .card,body.sb .panel,body.sb #pip,body.sb #buildbar{
+ background-color:#fbf3e2;
+ background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 .18 0 0 0 0 .15 0 0 0 0 .13 0 0 0 .09 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+ border:2px solid var(--ink)}
+body.sb .card{border-radius:24px 18px 26px 16px;box-shadow:5px 6px 0 rgba(46,38,34,.85)}
+body.sb .panel{border-radius:16px 13px 17px 12px;box-shadow:3px 4px 0 rgba(46,38,34,.8)}
+body.sb #pip{border:2.5px solid var(--ink);border-radius:20px 16px 22px 14px;box-shadow:4px 5px 0 rgba(46,38,34,.85)}
+body.sb #mission .panel{border-left:7px solid var(--acc)}
+body.sb button{border:2px solid var(--ink);border-radius:15px 12px 16px 11px;box-shadow:2px 3px 0 var(--ink);background-color:#fffaf0}
+body.sb button:active{box-shadow:0 1px 0 var(--ink)}
+body.sb button.pri{background:#e8833a;color:#fff;text-shadow:0 1px 0 rgba(46,38,34,.5)}
+body.sb .seg button.on{background:#2a6f97;color:#fff}
+body.sb #compass{border:2px solid var(--ink)}
+body.sb h1,body.sb h2,body.sb h3,body.sb h4,body.sb #mission .goal,body.sb #pip .who,body.sb .eq{font-family:Georgia,"Palatino Linotype","Book Antiqua",serif}
+body.sb #start h1{color:#2a6f97;text-shadow:2px 2px 0 rgba(46,38,34,.25)}
+body.sb .bar{border:2px solid var(--ink);background:#efe4cc}
+body.sb .page{border:2px solid var(--ink);border-radius:14px 11px 15px 10px;background:#fffaf0}
+body.sb .page.lock{background:#efe4cc}
+body.sb .tip{border:1.5px dashed rgba(46,38,34,.5)}
+body.sb input[type=text]{border:2px solid var(--ink)}
+body.sb #toast div{border:2px solid #fbf3e2;box-shadow:3px 3px 0 rgba(46,38,34,.5)}
+body.sb canvas.pz,body.sb .card svg.ill{border:2px solid var(--ink)}
+body.sb canvas.pz,body.sb .card svg.ill,body.sb .card svg:not(.i){filter:sepia(.14) saturate(.92)}

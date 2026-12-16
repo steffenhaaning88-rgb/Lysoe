@@ -187,9 +187,23 @@ async function run(lang) {
   await page.close();
 }
 
+async function classicSmoke() {
+  console.log('\n▶ Classic look (?style=classic)');
+  const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+  const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(URL + '?style=classic'); await page.waitForTimeout(1200);
+  await page.click('[data-act=newgame]'); await page.waitForTimeout(1500);
+  const sb = await page.evaluate(() => document.body.classList.contains('sb'));
+  if (sb) fail('classic', 'storybook theme is on in classic mode');
+  for (const e of errors) fail('classic', `JS error: ${e.split('\n')[0]}`);
+  if (!sb && !errors.length) console.log('  ✓ classic look starts without errors');
+  await page.close();
+}
+
 try {
   await run('da');
   await run('en');
+  await classicSmoke();
 } finally {
   await browser.close();
   server.httpServer.close();
