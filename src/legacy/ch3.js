@@ -1,9 +1,5 @@
 'use strict';
 /* Kapitel 3: Lavamarken – vulkaner og bjergarter, elektriske kredsløb, energi og lagring, robotprogrammering */
-Object.assign(GR[2],{need:6,sol:2,wind:1,cap:4,lamps:1,par:false,chipMax:0,counts:false});
-Object.assign(GR[3],{need:12,sol:3,wind:2,cap:6,lamps:1,par:false,chipMax:0,counts:false});
-Object.assign(GR[4],{need:18,sol:3,wind:2,cap:6,lamps:2,par:false,chipMax:6,counts:true});
-Object.assign(GR[5],{need:24,sol:4,wind:3,cap:8,lamps:2,par:true,chipMax:5,counts:true});
 CHAP[2].teaser='Tågen letter over lavamarken ved vulkanen mod nordøst. Holdet skal have strøm – og det gamle vejrfyr skal tændes igen.';
 CHAP[3]={title:'Lavamarken',region:3,teaser:'',doneText:'Stationen har strøm døgnet rundt, og vejrfyret lyser igen over havet. Robotten bærer sten for holdet.'};
 const SAMPLES=[{x:49,y:18,id:'basalt',n:'Basalt'},{x:58,y:20,id:'pimpsten',n:'Pimpsten'},{x:60,y:15,id:'obsidian',n:'Obsidian'}];
@@ -47,7 +43,7 @@ BUILDS.wind={label:'Vindmølle',show:()=>S.open.includes(3),avail:avail3,cost:()
 BUILDS.battery={label:'Batteri',show:()=>S.open.includes(3),avail:avail3,cost:()=>'Et batteri koster 4 sten og 2 skaller.',
  info:(r,ri)=>{const ok=S.inv.sten>=4&&S.inv.skal>=2;return{html:ri.bad?`<div class="bad">${tr('Feltet er optaget.')}</div>`:ok?`<div class="ok">${tr('Batteriet gemmer strøm fra dagen til natten.')} (${G().cap} ${tr('enheder')})</div>`:`<div class="bad">${tr('Et batteri koster 4 sten og 2 skaller.')}</div>`,can:!ri.bad&&ok};},
  place:r=>{S.inv.sten-=4;S.inv.skal-=2;addEnt({k:'battery',x:r.x,y:r.y});}};
-function power(){const g=G(),s=ES('solar').length,w=ES('wind').length,b=ES('battery').length;const day=s*g.sol,capT=b*g.cap,stored=Math.min(day,capT),night=stored+w*g.wind;return{s,w,b,day,capT,stored,night};}
+function power(){return R.powerBudget(ES('solar').length,ES('wind').length,ES('battery').length,G());}
 
 /* ---------- opgaver ---------- */
 MIS.push(

@@ -1,9 +1,5 @@
 'use strict';
 /* Kapitel 4: Gletsjeren – koordinater, negative tal og grafer, isolering, opdrift, vandets kredsløb */
-Object.assign(GR[2],{pOut:-2,pMax:2,raft:{cap:10,load:40,pumice:0},temps:'cold'});
-Object.assign(GR[3],{pOut:-5,pMax:3,raft:{cap:15,load:80,pumice:0},temps:'cold'});
-Object.assign(GR[4],{pOut:-8,pMax:3,raft:{cap:25,load:120,pumice:0},temps:'below'});
-Object.assign(GR[5],{pOut:-10,pMax:3,raft:{cap:20,load:150,pumice:8,maxLogs:6},temps:'diff'});
 CHAP[3].teaser='Tågen letter over gletsjeren mod nord. Her er der frost, is og en sø af smeltevand.';
 CHAP[4]={title:'Gletsjeren',region:4,teaser:'',doneText:'Holdet har målt temperaturen, bygget en varm polarhytte og hentet en iskerne fra gletsjeren. Isen fortæller om klimaet for mange år siden.'};
 function nearestOk(tx,ty,ok){let b=null,bd=99;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(ok(x,y)){const d=Math.hypot(x-tx,y-ty);if(d<bd){bd=d;b={x,y};}}return b;}
@@ -142,7 +138,7 @@ function drawRaft(){
  if(S.grade>=3){label(c,`${tr('Last')}: ${r.load} kg`,x,30,14);label(c,`${tr('Flåden bærer')}: ${cap} kg`,x,50,14);}
 }
 function raftTest(){
- const r=G().raft,cap=raft.logs*r.cap+raft.pum*8;if(raft.logs>S.inv.stamme){$('#rfmsg').textContent=tr('Du har ikke nok stammer.');return;}
+ const r=G().raft,cap=R.raftCapacity(raft.logs,raft.pum,r.cap);if(raft.logs>S.inv.stamme){$('#rfmsg').textContent=tr('Du har ikke nok stammer.');return;}
  if(r.maxLogs&&raft.logs>r.maxLogs){$('#rfmsg').textContent=`${tr('Der er kun plads til')} ${r.maxLogs} ${tr('stammer på flåden.')}`;return;}
  raft.t=0;if(cap>=r.load){raft.phase='go';sfx('splash');const minLogs=Math.ceil(r.load/r.cap);skill('opdrift',r.pumice?true:raft.logs===minLogs);if(!r.pumice&&raft.logs===minLogs)stars('raft','Præcis nok stammer til flåden');$('#rfmsg').textContent=tr('Den flyder! Af sted over søen …');}
  else{raft.phase='sink';sfx('splash');skill('opdrift',false);$('#rfmsg').textContent=`${tr('Plask! Flåden kan kun bære')} ${cap} kg, ${tr('men lasten vejer')} ${r.load} kg.`;}
@@ -155,4 +151,4 @@ Object.assign(ACT_EXTRA,{tpick:b=>tempPick(+b.dataset.k),tdiff:b=>{S.tdiff=Math.
  ibuild:()=>{const g=G(),sum=ins.sel.reduce((a,i)=>a+LAYERS[i][2],0),inside=g.pOut+10+sum;if(inside<15)return;const e=ins.e;e.built=true;rebuildGrid();
   const eq=`${fmt(g.pOut)} + 10${ins.sel.map(i=>' + '+LAYERS[i][2]).join('')} = ${fmt(inside)} °C`;skill('isolering',true);closeModal();sfx('win');burst(e.x+1,e.y+1,'#ffffff',20,2);
   say('Malik',`Polarhytten er varm og lun: ${fmt(inside)} grader inde! Her kan vi sove, når vi arbejder ved gletsjeren.`);S.insEq=eq;checkMission();},
- rlog:b=>{raft.logs=Math.max(0,raft.logs+(+b.dataset.d));openRaft();},rpum:b=>{raft.pum=clamp(raft.pum+(+b.dataset.d),0,6);openRaft();},rafttest:()=>raftTest()});
+ rlog:b=>{raft.logs=Math.max(0,raft.logs+(+b.dataset.d));openRaft();},rpum:b=>{raft.pum=clamp(raft.pum+(+b.dataset.d),0,R.MAX_PUMICE);openRaft();},rafttest:()=>raftTest()});

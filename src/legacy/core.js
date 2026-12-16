@@ -5,7 +5,7 @@ const fmt=n=>String(n).replace('-','−');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COLORS=['#e8833a','#2d7dd2','#8e44ad','#2b9348','#d62839'];
 /* klassetrin: hvert kapitel tilføjer sine egne tal her */
-const GR={2:{},3:{},4:{},5:{}};
+const GR=GRADES; // v2: all grade numbers in src/content/grades.ts
 const G=()=>GR[S.grade];
 const IC={
  stamme:'<svg class="i" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="3" fill="#8b5a2b"/><ellipse cx="19" cy="12" rx="3" ry="5" fill="#d9a86a" stroke="#8b5a2b"/><ellipse cx="19" cy="12" rx="1.2" ry="2" fill="none" stroke="#8b5a2b"/></svg>',

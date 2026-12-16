@@ -20,6 +20,8 @@ const LEGACY_IMPORTS = [
   "import { Music } from '/src/audio/music.ts';",
   "import * as SB from '/src/render/storybook.ts';",
   "import * as PG from '/src/engine/progress.ts';",
+  "import * as R from '/src/puzzles/rules.ts';",
+  "import { GRADES } from '/src/content/grades.ts';",
 ];
 const ID = 'virtual:lysoe-legacy';
 
@@ -37,7 +39,7 @@ function legacy(): Plugin {
         return `\n/* ===== legacy/${f}.js ===== */\n` + readFileSync(p, 'utf8').replace(/^'use strict';/, '');
       });
       // Dev/test builds only: lets automated tests reach the game's internals.
-      const hook = debug ? '\nwindow.__lysoEval = (code) => eval(code);\n' : '';
+      const hook = debug ? '\nconst __R = R, __PG = PG;\nwindow.__lysoEval = (code) => { const R = __R, PG = __PG; return eval(code); };\n' : '';
       return LEGACY_IMPORTS.join('\n') + parts.join('\n') + hook;
     },
   };

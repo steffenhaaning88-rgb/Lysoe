@@ -32,12 +32,27 @@ const browser = await chromium.launch({
 
 /** Which puzzle each mission opens (what a child would tap). */
 const OPENERS = {
-  hutplan: 'openBuild()', hutbuild: "deliver(E('hut'))", bridge: 'openBridge()', fold: 'openBuild()',
+  hutplan: 'openBuild()', bridge: 'openBridge()', fold: 'openBuild()',
   lever: 'openLever()', garden: "E('greenhouse')?openGarden(E('greenhouse')):openBuild()", rain: 'openRain()', soup: 'openRecipe()',
   circuit: 'openCircuit()', power: "E('battery')?openPower():openBuild()", robot: 'openRobot()',
   temps: 'openTemps()', insul: "E('phut')?openInsul(E('phut')):openBuild()", raft: 'openRaft()',
   food: 'openFood()', fish: 'openFish()', balloon: 'openBalloon()', height: 'openHeight()',
 };
+/**
+ * Solving puzzles for real through their own code (Danish pass): each returns true when the
+ * puzzle accepted the answer. Uses the grade's numbers, so it also checks the rules are wired up.
+ */
+const SOLVERS = {
+  bridge: `(()=>{const B=BR();B.pillars=[1,2,3,4,5];B.braces=R.bridgeSpans(B.pillars).map(([a,b])=>a+'-'+b);bridgeTest();return new Promise(r=>setTimeout(()=>{const p=bridgeUI.phase;if(p==='ok')bridgeBuild();r(p);},9000));})()`,
+  lever: `(()=>{lev.p=1;levGo();return lev.phase==='lift'||lev.phase==='done';})()`,
+  garden: `(()=>{gar.trays[0]=[0,1,1];gardenGo();return !!gar.e.grown;})()`,
+  soup: `(()=>{const r=G().rcp;S.inv.groent=99;rcpAmt=R.recipeFor(r.ing,r.base,r.to);const before=S.inv.suppe||0;cook();return (S.inv.suppe||0)>before;})()`,
+  raft: `(()=>{const r=G().raft;raft.logs=Math.min(r.maxLogs??99,Math.ceil(r.load/r.cap));raft.pum=Math.max(0,Math.ceil((r.load-raft.logs*r.cap)/R.PUMICE_KG));raftTest();return raft.phase==='go';})()`,
+  fish: `(()=>{fishC=R.bestCatch(G().fish);openFish(true);return /Flot|Great/.test($('#fimsg').textContent);})()`,
+  balloon: `(()=>{const g=G();if(g.bal==='hak')bal.hak=R.MAX_HAK;else{bal.v=6;bal.t=100;}const ok=balLift()>=g.balW;if(ok)balGo();return ok;})()`,
+};
+const expectSolved = { bridge: 'ok' };
+
 /** Things a mission needs built before later missions make sense (done with the real build code). */
 const BUILD_FOR = { hutplan: ['hut'], fold: ['fold'], garden: ['greenhouse'], power: ['solar', 'solar', 'wind', 'battery'] };
 /** Where the chapter says to build it. */
@@ -127,16 +142,6 @@ async function run(lang) {
     await settle(100);
     // walk the player into the mission's region, as the child would
     await ev(`(()=>{const m=MIS[S.mission];const n=NPCS.find(n=>n.id===m.who);if(n){S.px=n.x+1;S.py=n.y;}})()`);
-    if (OPENERS[id]) {
-      try {
-        await ev(`if(modal)closeModal();${OPENERS[id]}`);
-        await settle(400);
-        const shown = await ev("modal||(build?'build':'')");
-        if (!shown) fail(lang, `${id}: nothing opened`);
-        await page.screenshot({ path: `${OUT}/${lang}-${String(idx + 1).padStart(2, '0')}-${id}.png` });
-      } catch (e) { fail(lang, `${id}: opening its puzzle threw ${e.message.split('\n')[0]}`); }
-      await ev('if(modal)closeModal();build=null;renderBuild();');
-    }
     for (const type of BUILD_FOR[id] || []) {
       if (BUILD_NEAR[type]) await ev(`S.px=${BUILD_NEAR[type]}.x+.5;S.py=${BUILD_NEAR[type]}.y+3.5`);
       const built = await ev(`(()=>{const B=BUILDS['${type}'];if(!B||!B.avail())return 'not available';
@@ -146,6 +151,30 @@ async function run(lang) {
         return 'no valid spot';})()`);
       if (built !== 'ok') fail(lang, `${id}: building ${type}: ${built}`);
     }
+    if (id === 'hutbuild') await ev("deliver(E('hut'))");   // hand over the planks, as the child does
+    await settle(300);
+    if (await ev('S.mission') > idx) { console.log(`  ✓ ${String(idx + 1).padStart(2)} ${id} (solved by building)`); await ev('if(modal)closeModal();'); continue; }
+    if (OPENERS[id]) {
+      try {
+        await ev(`if(modal)closeModal();${OPENERS[id]}`);
+        await settle(400);
+        const shown = await ev("modal||(build?'build':'')");
+        if (!shown) fail(lang, `${id}: nothing opened`);
+        await page.screenshot({ path: `${OUT}/${lang}-${String(idx + 1).padStart(2, '0')}-${id}.png` });
+        if (lang === 'da' && SOLVERS[id]) {
+          const r = await ev(SOLVERS[id]);
+          const ok = expectSolved[id] ? r === expectSolved[id] : r === true;
+          if (!ok) fail(lang, `${id}: solving the puzzle for real did not work (${JSON.stringify(r)})`);
+          else {
+            // let the puzzle finish its own animation and hand back to the mission
+            const done = await page.waitForFunction((i) => window.__lysoEval('S.mission') > i, idx, { timeout: 30000 }).then(() => true, () => false);
+            console.log(`  ✓ ${id}: solved for real${done ? ', mission complete' : ' (mission completed by the test)'}`);
+          }
+        }
+      } catch (e) { fail(lang, `${id}: opening its puzzle threw ${e.message.split('\n')[0]}`); }
+      await ev('if(modal)closeModal();build=null;renderBuild();');
+    }
+    if (await ev('S.mission') > idx) { console.log(`  ✓ ${String(idx + 1).padStart(2)} ${id} (solved for real)`); await ev('if(modal)closeModal();'); continue; }
     // mark solved → real reward, journal page and chapter unlock code runs
     await ev('if(modal)closeModal();MIS[S.mission].done=()=>true;checkMission();');
     await settle(1300);

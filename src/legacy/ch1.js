@@ -1,9 +1,5 @@
 'use strict';
 /* Kapitel 1: Stranden – areal, omkreds, gange, tidevand, belastning, verdenshjørner */
-Object.assign(GR[2],{k:2,hutMin:6,shells:6,P:12,foldMin:8,por:2,out:4,W:40,base:180});
-Object.assign(GR[3],{k:4,hutMin:12,shells:10,P:16,foldMin:15,por:3,out:3,W:60,base:240});
-Object.assign(GR[4],{k:6,hutMin:20,shells:12,P:20,foldMin:24,por:3,out:2,W:80,base:240});
-Object.assign(GR[5],{k:8,hutMin:30,shells:15,P:24,foldMin:35,por:4,out:-3,W:120,base:240});
 CHAP[1]={title:'Stranden',region:1,doneText:'Du har bygget en hytte, en bro over åen og en fold til gederne. Forskerholdet har et sted at bo.',
  teaser:''};
 
@@ -71,7 +67,7 @@ BUILDS.fold={label:'Fold',size:true,max:10,edge:'#8b5a2b',show:()=>true,avail:()
   say('Sora',`${tr('Tak! Gederne har nu')} ${ri.a} ${tr('felter at gå på. Hver morgen giver de os mælk.')}`);}};
 
 /* ---------- opgaver ---------- */
-function hutExample(min){let best=null;for(let w=1;w<=8;w++)for(let h=w;h<=8;h++)if(w*h>=min&&(!best||w*h+2*(w+h)<best.c))best={w,h,c:w*h+2*(w+h)};return best;}
+const hutExample=R.hutExample; // v2: rules in src/puzzles/rules.ts
 MIS.push(
  {ch:1,id:'trees',who:'Ingrid',goal:()=>tr('Gå mod nord og fæld 3 træer'),prog:()=>`${tr('Træer fældet')}: ${Math.min(S.stats.chopped,3)} ${tr('af')} 3`,
   intro:()=>'Hej, forsker! Jeg hedder Ingrid og er geolog. Vi skal bruge træ. Der står træer mod nord – se på kompasset, N betyder nord. Gå derop og fæld 3 træer.',
@@ -151,10 +147,10 @@ function deliver(h){
 /* ---------- broen ---------- */
 let bridgeUI=null;
 const BR=()=>{S.br=S.br||{pillars:[],braces:[],tested:null,fails:0,tests:0};return S.br;};
-function spans(p){const s=[0,...p.slice().sort((a,b)=>a-b),6];const r=[];for(let i=0;i<s.length-1;i++)r.push([s[i],s[i+1]]);return r;}
-const capOf=(a,b,br)=>G().base/(b-a)*(br?2:1);
+const spans=p=>R.bridgeSpans(p);
+const capOf=(a,b,br)=>R.spanCapacity(G().base,a,b,br);
 const bkey=()=>JSON.stringify([BR().pillars.slice().sort(),BR().braces.slice().sort()]);
-const bcost=()=>({braedt:6+2*BR().braces.length,sten:2*BR().pillars.length});
+const bcost=()=>R.bridgeCost(BR().pillars,BR().braces);
 function costLine(){const c=bcost();return`${tr('At teste modellen er gratis. At bygge broen koster')} <b>${c.braedt} ${tr('brædder')}</b>${c.sten?` ${tr('og')} <b>${c.sten} ${tr('sten')}</b>`:''}. ${tr('Du har')} ${S.inv.braedt} ${tr('brædder og')} ${S.inv.sten} ${tr('sten')}.`;}
 function openBridge(){
  const g=G();

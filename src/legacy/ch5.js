@@ -1,10 +1,5 @@
 'use strict';
 /* Kapitel 5: Havet og ballonsonden – fødekæder, bæredygtighed, varm luft, temperatur og højde */
-Object.assign(GR[2],{chain:4,fq:0,fish:{start:50,grow:10,pct:0,need:6},bal:'hak',balW:4,balStep:1});
-Object.assign(GR[3],{chain:5,fq:0,fish:{start:80,grow:20,pct:0,need:12},bal:'hak',balW:12,balStep:3});
-Object.assign(GR[4],{chain:5,fq:1,fish:{start:200,grow:0,pct:10,need:15},bal:'vol',balW:2400,tOut:10,hq:'pred'});
-Object.assign(GR[5],{chain:5,fq:2,fish:{start:150,grow:0,pct:20,need:25},bal:'vol',balW:3000,tOut:-10,hq:'zero'});
-GR[2].hq='dir';GR[3].hq='read';
 CHAP[4].teaser='Tågen letter mod vest. Ved vestkysten venter havet, fiskene og en vejrballon, der kan flyve højt op over øen.';
 CHAP[5]={title:'Havet og ballonsonden',region:5,teaser:'',doneText:'Holdet har kortlagt havets fødekæde, fundet en fangst, der kan holde i mange år, og sendt en ballonsonde op over Lysø. Nu ved forskerne, hvordan øen hænger sammen – fra havbunden til himlen.'};
 const okR5=t=>(x,y)=>reg[I(x,y)]===5&&ter[I(x,y)]===t;
@@ -99,7 +94,7 @@ function foodPick(k){
 function foodWin(){sfx('win');openFood();$('#fmsg').textContent=tr('Sådan hænger havet sammen! Energien fra solen går hele vejen op til sælen.');stars('chain','Fandt hele fødekæden');setTimeout(()=>{closeModal();unlock('fodekaede');checkMission();},1800);}
 /* ---------- fiskeriet ---------- */
 let fishC=null;
-function fishSim(catchN){const f=G().fish;const ys=[f.start];let s=f.start;for(let y=0;y<5;y++){const grow=f.pct?Math.round(s*f.pct/100):f.grow;s=Math.max(0,s+grow-Math.min(s,catchN));ys.push(s);}return ys;}
+const fishSim=catchN=>R.fishYears(G().fish,catchN);
 function openFish(run){
  const f=G().fish;if(fishC===null)fishC=f.need;const ys=run?fishSim(fishC):[f.start];
  const max=f.start*1.6,Wd=420,Hd=200,px=i=>50+i*70,py=v=>Hd-30-(v/max)*(Hd-50);
@@ -114,13 +109,13 @@ function openFish(run){
  if(run){const end=ys[5],m=$('#fimsg');
   if(fishC<f.need){m.textContent=`${tr('Bestanden holder, men')} ${fishC} ${tr('fisk er for lidt til holdet. I skal bruge mindst')} ${f.need}.`;skill('baeredygtig',false);}
   else if(end<f.start){m.textContent=`${tr('Åh nej! Efter 5 år er der kun')} ${end} ${tr('fisk tilbage. I fanger flere, end der kommer til.')}`;skill('baeredygtig',false);sfx('creak');}
-  else{const best=f.pct?Math.round(f.start*f.pct/100):f.grow;skill('baeredygtig',true);if(fishC===best)stars('fish','Fandt den største fangst, der kan holde');
+  else{const best=R.bestCatch(f);skill('baeredygtig',true);if(fishC===best)stars('fish','Fandt den største fangst, der kan holde');
    m.textContent=`${tr('Flot! Der er stadig')} ${end} ${tr('fisk efter 5 år. Den fangst kan holde i mange år.')}`;S.fishEq=`${tr('Vækst')} ${best} ${tr('fisk om året')}, ${tr('fangst')} ${fishC}.`;sfx('win');
    setTimeout(()=>{closeModal();unlock('baeredygtig',{eq:S.fishEq});checkMission();},2200);}}
 }
 /* ---------- ballonsonden ---------- */
 let bal=null;
-function balLift(){const g=G();return g.bal==='hak'?bal.hak*g.balStep:Math.max(0,bal.v*Math.floor((bal.t-g.tOut)/10)*100);}
+const balLift=()=>R.balloonLift(G(),bal);
 function openBalloon(){
  const g=G();bal=bal||{hak:0,v:2,t:Math.max(20,g.tOut+10)};
  const L=balLift(),ok=L>=g.balW,unit=g.bal==='hak'?'kg':'g';
@@ -166,5 +161,5 @@ function heightAns(i){const q=HQ[G().hq];
 Object.assign(ACT_EXTRA,{fpick:b=>foodPick(b.dataset.k),
  fq:b=>{const q=FQ[G().fq];if(+b.dataset.i===q.ok){skill('fodekaede',true);foodWin();}else{skill('fodekaede',false);$('#fmsg').textContent=tr('Tænk på, hvem der spiser sild, og hvem sildene spiser.');}},
  fishc:b=>{fishC=Math.max(0,fishC+(+b.dataset.d)*(G().fish.pct?5:1));openFish();},fishrun:()=>openFish(true),
- bhak:b=>{bal.hak=clamp(bal.hak+(+b.dataset.d),0,12);openBalloon();},bvol:b=>{bal.v=+b.dataset.v;openBalloon();},btemp:b=>{const g=G();bal.t=clamp(bal.t+(+b.dataset.d),g.tOut,100);openBalloon();},bgo:()=>balGo(),
+ bhak:b=>{bal.hak=clamp(bal.hak+(+b.dataset.d),0,R.MAX_HAK);openBalloon();},bvol:b=>{bal.v=+b.dataset.v;openBalloon();},btemp:b=>{const g=G();bal.t=clamp(bal.t+(+b.dataset.d),g.tOut,100);openBalloon();},bgo:()=>balGo(),
  hq:b=>heightAns(+b.dataset.i)});

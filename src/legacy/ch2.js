@@ -1,9 +1,5 @@
 'use strict';
 /* Kapitel 2: Skovdalen – vippestang, planters behov, søjlediagram, opskrifter og forhold */
-Object.assign(GR[2],{Wb:60,F:30,rain:'max',rcp:{base:2,to:4,ing:[['baer',3],['groent',1],['vand',2]],unit:'kopper',step:1}});
-Object.assign(GR[3],{Wb:120,F:30,rain:[20,30],rcp:{base:2,to:6,ing:[['baer',3],['groent',1],['vand',2]],unit:'kopper',step:1}});
-Object.assign(GR[4],{Wb:150,F:40,rain:[25,35],rcp:{base:4,to:6,ing:[['baer',6],['groent',2],['vand',.5]],unit:'liter',step:.25}});
-Object.assign(GR[5],{Wb:240,F:40,rain:'avg',rcp:{base:4,to:10,ing:[['baer',8],['groent',2],['vand',1]],unit:'liter',step:.5}});
 CHAP[1].teaser='Tågen letter over skovdalen mod nordvest. Der venter en kampesten, et drivhus og en vejrstation.';
 CHAP[2]={title:'Skovdalen',region:2,teaser:'',doneText:'Kilden løber, drivhuset gror, og holdet har lært at læse vejret. Skovdalen er blevet en del af stationen.'};
 const V2={x:19,y:25},SPRING={x:15,y:24},BOULDER={x:16,y:24},WEATHER={x:23,y:27};
@@ -94,7 +90,7 @@ function openLever(){
   if(lev.phase==='fail'){lev.ang=Math.max(-.05,Math.sin(tNow*30)*.015);}};
  modalDraw=drawLever;
 }
-function levGo(){const g=G();lev.tries++;const ok=g.Wb*lev.p<=g.F*(10-lev.p);skill('vippestang',ok);
+function levGo(){const g=G();lev.tries++;const ok=R.leverLifts(g.Wb,g.F,lev.p);skill('vippestang',ok);
  if(ok){lev.phase='lift';sfx('creak');$('#lmsg').textContent=tr('Den løfter sig!');}
  else{lev.phase='fail';sfx('creak');const m=S.grade>=4?`${tr('Stenen')}: ${g.Wb} × ${lev.p} = ${g.Wb*lev.p}. ${tr('Dig')}: ${g.F} × ${10-lev.p} = ${g.F*(10-lev.p)}. ${tr('Din side skal være mindst lige så stor.')}`:tr('Den rokker sig ikke. Prøv at flytte omdrejningspunktet.');
   $('#lmsg').textContent=m;if(lev.tries>=2)say('Pip',MIS.find(m=>m.id==='lever').hints()[1]);}}
@@ -136,9 +132,9 @@ function renderGarden(e){
  modal='garden';gar.e=e;
 }
 function gardenGo(){
- const e=gar.e;e.trials++;gar.res=gar.trays.map(([l,w,s])=>Math.round(10*LIGHT[l][2]*WATER2[w][2]*SOIL[s][2]));
+ const e=gar.e;e.trials++;gar.res=gar.trays.map(([l,w,s])=>R.plantGrowth(l,w,s));
  // fair forsøg: to bakker, der kun er forskellige på én ting
- const fair=gar.trays.some((a,i)=>gar.trays.some((b,j)=>j>i&&a.filter((v,k)=>v!==b[k]).length===1));
+ const fair=R.isFairTest(gar.trays);
  renderGarden(e);const best=Math.max(...gar.res);
  if(best>=10){e.grown=true;skill('planter',e.trials<=2);if(fair&&S.grade>=4)stars('fair','Et fair forsøg i drivhuset');$('#gmsg').textContent=tr('Den plante gror perfekt! Nu ved vi, hvad planterne har brug for.');sfx('win');setTimeout(()=>{closeModal();checkMission();},1800);}
  else{$('#gmsg').textContent=tr('Ingen af planterne blev rigtig store. Prøv at ændre på bakkerne.');if(e.trials>=2)say('Pip',MIS.find(m=>m.id==='garden').hints()[e.trials%3]);}
@@ -172,7 +168,7 @@ function openRecipe(){
  <p id="cmsg" style="font-weight:700;min-height:1.4em"></p><div class="acts"><button data-act="close">${tr('Luk')}</button><button class="pri" data-act="cook">${tr('Kog suppen')}</button></div>`);
 }
 function cook(){
- const r=G().rcp,f=r.to/r.base;const need=r.ing.map(([k,v])=>v*f);
+ const r=G().rcp;const need=R.recipeFor(r.ing,r.base,r.to);
  if(rcpAmt[0]>S.inv.baer||rcpAmt[1]>(S.inv.groent||0)){$('#cmsg').textContent=tr('Du har ikke nok bær eller grøntsager. Saml flere først.');return;}
  const bad=r.ing.map(([k],i)=>Math.abs(rcpAmt[i]-need[i])<1e-6?null:(rcpAmt[i]<need[i]?`${tr('for lidt')} ${tr(k==='vand'?'vand':k==='baer'?'bær':'grøntsager')}`:`${tr('for meget')} ${tr(k==='vand'?'vand':k==='baer'?'bær':'grøntsager')}`)).filter(Boolean);
  skill('opskrift',!bad.length);
