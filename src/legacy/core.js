@@ -111,7 +111,7 @@ function pickVoice(){if(!window.speechSynthesis)return;const L=S&&S.lang==='en'?
 if(window.speechSynthesis){speechSynthesis.onvoiceschanged=pickVoice;}
 function speak(t,force){
  if(!S||(!S.tts&&!force)||!window.speechSynthesis)return;pickVoice();
- if(!voice){if(!voiceWarned){voiceWarned=true;toast(tr('Der er ingen dansk stemme installeret på denne enhed'));}return;}
+ if(!voice){if(!voiceWarned){voiceWarned=true;if(!modal)openModal('voice',voiceHelpHtml(S.lang));else toast(tr('Der er ingen dansk stemme installeret på denne enhed'));}return;} // v2: help for parents (src/ui/voiceHelp.ts)
  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/−/g,S.lang==='en'?'minus ':'minus ').replace(/×/g,S.lang==='en'?' times ':' gange ').replace(/÷/g,S.lang==='en'?' divided by ':' delt med '));u.voice=voice;u.lang=voice.lang;u.rate=.95;speechSynthesis.speak(u);
 }
 

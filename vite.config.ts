@@ -16,6 +16,8 @@ const LEGACY_IMPORTS = [
   "import { FixedClock, QualityGovernor } from '/src/engine/loop.ts';",
   "import { DAY, DUSK, TIDE_P, tideAt, tideRisingAt, floodedAt } from '/src/engine/time.ts';",
   "import { findPath } from '/src/engine/path.ts';",
+  "import { voiceHelpHtml } from '/src/ui/voiceHelp.ts';",
+  "import { Music } from '/src/audio/music.ts';",
 ];
 const ID = 'virtual:lysoe-legacy';
 

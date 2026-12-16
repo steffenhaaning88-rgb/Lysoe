@@ -1,6 +1,8 @@
 'use strict';
 /* English translations. Keys are the Danish texts. Numbers in a text are matched as # (see tr() in core.js). */
 Object.assign(EN,{
+"Slå musik fra":"Turn music off","Slå musik til":"Turn music on",
+"Hjælp til oplæsning":"Help with reading aloud",
 "Teltet":"The tent","Farve":"Colour","Batterier koster skaller. Saml flere ved lavvande.":"Batteries cost shells. Collect more at low tide.",
 /* --- generelt / HUD --- */
 "Stammer":"Logs","Brædder":"Planks","Sten":"Stones","Bær":"Berries","Skaller":"Shells","Mælk":"Milk","Grøntsager":"Vegetables","Suppe":"Soup",

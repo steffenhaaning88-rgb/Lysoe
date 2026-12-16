@@ -89,6 +89,23 @@ async function run(lang) {
   const m1 = await ev('S.stats.chopped+"/"+S.mission');
   if (m1 !== '3/1') fail(lang, `chopping 3 trees should finish mission 1, got chopped/mission = ${m1}`); else console.log('  ✓ chopped 3 trees by walking and tapping');
 
+  // --- music follows the region and the night; voice help opens from the menu ---
+  {
+    const m0 = await ev('JSON.stringify(music.status)');
+    await ev('S.open=[1,2,3,4,5];buildFog(S.open);S.px=56;S.py=20;'); await settle(5000);
+    const lava = JSON.parse(await ev('JSON.stringify(music.status)'));
+    await ev('S.px=CAMP.x+.5;S.py=CAMP.y+.5;S.open=[1];buildFog(S.open);'); await settle(300);
+    const st = JSON.parse(m0);
+    if (st.state !== 'running' || st.theme !== 'beach' || !(st.bar > 0)) fail(lang, `music is not playing on the beach: ${m0}`);
+    else if (lava.theme !== 'lava' || !(lava.bar > 0)) fail(lang, `music did not change on the lava field: ${JSON.stringify(lava)}`);
+    else console.log(`  ✓ music plays (beach → lava, ${lava.bar} bars composed)`);
+    await ev("openSettings()"); await settle(200);
+    await page.click('[data-act=voicehelp]'); await settle(200);
+    if (await ev('modal') !== 'voice') fail(lang, 'voice help did not open from the menu');
+    else { await page.screenshot({ path: `${OUT}/${lang}-voicehelp.png` }); console.log('  ✓ voice help opens from the menu'); }
+    await ev('closeModal()');
+  }
+
   // --- a night ---
   await ev("queue=[];nextSay();S.dayT=280;trySleep()");
   await settle(300);

@@ -118,3 +118,4 @@ body:has(#modal:not([hidden])) #pip{display:none}
 }
 @media(prefers-reduced-motion:reduce){#toast div{animation:none}}
 canvas#gl{position:fixed;inset:0;display:block;pointer-events:none}
+.card details{margin:10px 0}.card summary{cursor:pointer;font-weight:700}

@@ -23,7 +23,8 @@ const ACT={
  settings:()=>openSettings(),
  setg:b=>{S.grade=+b.dataset.g;lastMis='';openSettings();save();},
  setlang:b=>{S.lang=b.dataset.l;lastMis='';lastInv='';applyLang();openSettings();save();},
- togtts:()=>{S.tts=!S.tts;openSettings();save();},togsnd:()=>{S.sound=!S.sound;openSettings();save();},
+ togtts:()=>{S.tts=!S.tts;openSettings();save();},togsnd:()=>{S.sound=!S.sound;openSettings();save();},togmusic:()=>{S.music=S.music===false;openSettings();save();},
+ voicehelp:()=>{pickVoice();openModal('voice',voiceHelpHtml(S.lang,undefined,voice?voice.name:undefined));},
  tomenu:()=>{save();closeModal();showStart();},
  parents:()=>openParents(),
  wipe:()=>{openModal('wipe',`<h2>${tr('Slet øen?')}</h2><p>${tr('Alt på denne ø bliver slettet fra enheden. Det kan ikke fortrydes.')}</p><div class="acts"><button class="pri" data-act="settings">${tr('Nej, behold den')}</button><button data-act="wipe2">${tr('Ja, slet')}</button></div>`);},
@@ -36,8 +37,8 @@ function openSettings(){
  openModal('settings',`<h2>${tr('Menu')}</h2><label class="f">${tr('Klassetrin')}</label><div class="seg">${[2,3,4,5].map(g=>`<button data-act="setg" data-g="${g}" class="${S.grade===g?'on':''}">${gradeLbl(g)}</button>`).join('')}</div>
  <p class="small">${tr('Tal, hjælp og opgaver følger klassetrinnet. Du kan skifte når som helst.')}</p>
  <label class="f">${tr('Sprog')}</label><div class="seg"><button data-act="setlang" data-l="da" class="${S.lang==='da'?'on':''}">Dansk</button><button data-act="setlang" data-l="en" class="${S.lang==='en'?'on':''}">English</button></div>
- <div class="tog"><button class="sm" data-act="togtts">${tr(S.tts?'Slå oplæsning fra':'Slå oplæsning til')}</button><button class="sm" data-act="togsnd">${tr(S.sound?'Slå lyd fra':'Slå lyd til')}</button></div>
- <p class="small">${tr('Oplæsning bruger kun en stemme, der er installeret på enheden.')}</p>
+ <div class="tog"><button class="sm" data-act="togtts">${tr(S.tts?'Slå oplæsning fra':'Slå oplæsning til')}</button><button class="sm" data-act="togsnd">${tr(S.sound?'Slå lyd fra':'Slå lyd til')}</button><button class="sm" data-act="togmusic">${tr(S.music!==false?'Slå musik fra':'Slå musik til')}</button></div>
+ <p class="small">${tr('Oplæsning bruger kun en stemme, der er installeret på enheden.')} <button class="sm" data-act="voicehelp">${tr('Hjælp til oplæsning')}</button></p>
  <h3>${tr('Sådan spiller du')}</h3><p>${tr('Tryk på jorden for at gå, og tryk på ting for at bruge dem. På en computer kan du også gå med piletasterne og bruge ting med mellemrum. Spørg Pip, hvis du sidder fast.')}</p>
  <h3>${tr('Om spillet')}</h3><p class="small">${tr('Lysø er et gratis spil til 2.–5. klasse, bygget på udkastene til de nye fagplaner i matematik og natur/teknologi. Ingen reklamer, ingen konti, ingen sporing. Spillet gemmer kun på denne enhed og sender ingen data.')}</p>
  <div class="acts"><button data-act="wipe">${tr('Slet øen')}</button><button data-act="parents">${tr('Til voksne')}</button><button data-act="tomenu">${tr('Til startmenuen')}</button><button class="pri" data-act="close">${tr('Spil videre')}</button></div>`);
@@ -76,8 +77,9 @@ function startGame(s,fresh){
 }
 let last=performance.now();
 // v2: fixed 1/60 s game steps that follow real time (src/engine/loop.ts) – slow devices no longer slow the game down
+const music=new Music(); // v2: music composed by the game (src/audio)
 const clock=new FixedClock(),quality=new QualityGovernor(()=>{maxDpr=1;resize();terrainGL.setResolution(1);});
-function loop(ts){const real=Math.max(0,(ts-last)/1000);last=ts;frameDt=Math.min(1,real);if(S){clock.advance(real,update);quality.sample(clock.frameTime,frameDt);render();if(!demo){hudT+=frameDt;if(hudT>.15){hudT=0;hud();}}}requestAnimationFrame(loop);}
+function loop(ts){const real=Math.max(0,(ts-last)/1000);last=ts;frameDt=Math.min(1,real);if(S){clock.advance(real,update);quality.sample(clock.frameTime,frameDt);render();music.update(demo?1:reg[I(clamp(Math.floor(S.px),0,W-1),clamp(Math.floor(S.py),0,H-1))],!demo&&S.dayT>=DUSK,!!S.sound&&S.music!==false);if(!demo){hudT+=frameDt;if(hudT>.15){hudT=0;hud();}}}requestAnimationFrame(loop);}
 if(!terrainGL.ready)buildTerrain();showStart();requestAnimationFrame(loop);
 window.__lyso={get S(){return S},walkable,bfs,ter,T,W,H,BX,BY,isEast,buildable,ACT,tap,G,sleep,interact,entityAt,E,addEnt,setPos:(x,y)=>{S.px=x;S.py=y;},tideVal,reg,MIS,CON,checkMission,get DOCK(){return DOCK},get BAL(){return BAL},get TARGETS(){return typeof TARGETS!=="undefined"?TARGETS:null}};
 
