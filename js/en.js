@@ -1,6 +1,7 @@
 'use strict';
 /* English translations. Keys are the Danish texts. Numbers in a text are matched as # (see tr() in core.js). */
 Object.assign(EN,{
+"Teltet":"The tent","Farve":"Colour","Batterier koster skaller. Saml flere ved lavvande.":"Batteries cost shells. Collect more at low tide.",
 /* --- generelt / HUD --- */
 "Stammer":"Logs","Brædder":"Planks","Sten":"Stones","Bær":"Berries","Skaller":"Shells","Mælk":"Milk","Grøntsager":"Vegetables","Suppe":"Soup",
 "stamme":"log","stammer":"logs","brædder":"planks","sten":"stones","bær":"berries","mælk":"milk","grøntsager":"vegetables","skal":"shell","felter":"squares","felt":"square","fisk":"fish","grader":"degrees","portioner":"portions","forskere":"researchers","personer":"people","enheder":"units","enheder.":"units.","klodser.":"blocks.","stykker":"pieces","hegnsstykker":"fence pieces","fold":"pen","uge":"week","Uge":"Week","år":"year","nu":"now","start":"start","hak":"notches","fangst":"catch","Tip":"Tip","areal":"area","kanter":"edges","omkreds":"perimeter","gange":"times","af":"of","og":"and","til":"to","giver":"gives","lidt":"a little","Lidt":"A little","Meget":"A lot","passende":"just right","Passende":"Just right","for meget":"too much","for lidt":"too little","vand":"water","Vand":"Water","Lys":"Light","Jord":"Soil","Sol":"Sun","Skygge":"Shade","Sand":"Sand","Muld":"Compost","fair":"fair",
