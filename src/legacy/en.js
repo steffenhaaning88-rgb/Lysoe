@@ -1,6 +1,7 @@
 'use strict';
 /* English translations. Keys are the Danish texts. Numbers in a text are matched as # (see tr() in core.js). */
 Object.assign(EN,{
+"Øerne på denne enhed":"Islands on this device","Din ø":"Your island","Fortsæt":"Continue","eller start en ny ø herunder":"or start a new island below","Hent en ø fra en fil":"Load an island from a file","Gem øen som fil":"Save the island as a file","Filen kan hentes ind igen på en anden enhed fra startmenuen.":"The file can be loaded on another device from the start menu.","Filen er ikke en Lysø-ø.":"That file is not a Lysø island.","Der er allerede 4 øer på enheden. Slet en først.":"There are already 4 islands on this device. Delete one first.","Øen er hentet ind.":"The island has been loaded.","Øen er gemt som fil.":"The island has been saved as a file.",
 "Slå musik fra":"Turn music off","Slå musik til":"Turn music on",
 "Hjælp til oplæsning":"Help with reading aloud",
 "Teltet":"The tent","Farve":"Colour","Batterier koster skaller. Saml flere ved lavvande.":"Batteries cost shells. Collect more at low tide.",

@@ -260,10 +260,65 @@ async function classicSmoke() {
   await page.close();
 }
 
+async function slotsCheck() {
+  console.log('\n▶ Several islands and island files');
+  const ctx = await browser.newContext({ viewport: { width: 1000, height: 760 }, acceptDownloads: true });
+  const page = await ctx.newPage();
+  const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+  const ev = (c) => page.evaluate((x) => window.__lysoEval(x), c);
+  await page.goto(URL); await page.waitForTimeout(1200);
+  for (const name of ['Alma', 'Bo']) {
+    await page.fill('#nm', name); await page.click('[data-act=newgame]'); await page.waitForTimeout(600);
+    await ev('queue=[];nextSay();save();showStart();'); await page.waitForTimeout(300);
+  }
+  const two = await page.$$eval('#contBox [data-act=cont]', (b) => b.map((x) => x.textContent));
+  if (two.length !== 2 || !two.some((t) => t.includes('Alma')) || !two.some((t) => t.includes('Bo'))) fail('slots', `expected Alma and Bo on the start screen, got ${JSON.stringify(two)}`);
+  // open Bo's island, save it as a file from the menu
+  await page.click('#contBox [data-act=cont] >> text=Bo'); await page.waitForTimeout(600);
+  await ev('queue=[];nextSay();openSettings()'); await page.waitForTimeout(300);
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.click('[data-act=exportfile]')]);
+  const path = await dl.path(); const fname = dl.suggestedFilename();
+  if (!/Bo - dag 1\.lysoe\.json/.test(fname)) fail('slots', `unexpected file name ${fname}`);
+  // back to the start screen, load the file as a third island
+  await ev('closeModal();showStart();'); await page.waitForTimeout(300);
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: 8000 }), page.click('[data-act=importfile]')]);
+  await chooser.setFiles(path); await page.waitForTimeout(800);
+  const three = await page.$$eval('#contBox [data-act=cont]', (b) => b.length);
+  if (three !== 3) fail('slots', `expected 3 islands after loading the file, got ${three}`);
+  for (const e of errors) fail('slots', `JS error: ${e.split('\n')[0]}`);
+  if (two.length === 2 && three === 3 && !errors.length) console.log(`  ✓ two islands side by side; saved "${fname}" and loaded it back as a third`);
+  await page.screenshot({ path: `${OUT}/slots.png` });
+  await ctx.close();
+}
+
+async function offlineCheck() {
+  console.log('\n▶ Offline (installed app)');
+  const ctx = await browser.newContext({ viewport: { width: 1000, height: 700 } });
+  const page = await ctx.newPage();
+  const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(URL);
+  const ready = await page.evaluate(() => Promise.race([navigator.serviceWorker.ready.then((r) => !!r.active), new Promise((r) => setTimeout(() => r(false), 15000))])).catch(() => false);
+  if (!ready) { fail('offline', 'service worker did not start'); await ctx.close(); return; }
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
+  await ctx.setOffline(true);
+  await page.reload({ waitUntil: 'load' }).catch(() => {});
+  await page.waitForSelector('[data-act=newgame]', { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(1500);
+  const started = await page.click('[data-act=newgame]', { timeout: 5000 }).then(() => true, () => false);
+  await page.waitForTimeout(1500);
+  const playing = started && await page.evaluate(() => !document.querySelector('#start') || document.querySelector('#start').hidden);
+  if (!playing) fail('offline', `the game did not start without a network (page: "${await page.title().catch(() => '?')}", start button clicked: ${started})`);
+  for (const e of errors) fail('offline', `JS error: ${e.split('\n')[0]}`);
+  if (playing && !errors.length) console.log('  ✓ starts and plays with no network');
+  await ctx.close();
+}
+
 try {
-  await run('da');
-  await run('en');
+  // E2E_ONLY=extras skips the two long play-throughs (for quick checks while developing)
+  if (process.env.E2E_ONLY !== 'extras') { await run('da'); await run('en'); }
   await classicSmoke();
+  await slotsCheck();
+  await offlineCheck();
 } finally {
   await browser.close();
   server.httpServer.close();

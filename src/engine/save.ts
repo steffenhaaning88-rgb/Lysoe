@@ -120,3 +120,45 @@ export function wipeGame(slot = 'slot1', store = defaultStore()): void {
   if (!store) return;
   try { store.removeItem(keyFor(slot)); if (slot === 'slot1') store.setItem(DECLINED, '1'); } catch { /* ignore */ }
 }
+
+/* ---------- several islands on one device, and islands as files ---------- */
+export const SLOTS = ['slot1', 'slot2', 'slot3', 'slot4'] as const;
+export interface SlotInfo { slot: string; name: string; grade: number; day: number; chapters: number; savedAt: number | null }
+
+/** The islands saved on this device (slot1 includes an imported v1 island). */
+export function listSlots(store = defaultStore()): SlotInfo[] {
+  const out: SlotInfo[] = [];
+  for (const slot of SLOTS) {
+    const s = loadGame(slot, store) as (Record<string, unknown> & { name?: string; grade?: number; day?: number; chDone?: number[] }) | null;
+    if (!s) continue;
+    let savedAt: number | null = null;
+    try { savedAt = JSON.parse(store?.getItem(keyFor(slot)) ?? 'null')?.savedAt ?? null; } catch { /* v1 import has no date */ }
+    out.push({ slot, name: s.name || '', grade: s.grade ?? 3, day: s.day ?? 1, chapters: s.chDone?.length ?? 0, savedAt });
+  }
+  return out;
+}
+/** The first empty slot, or null when all four are used. */
+export function freeSlot(store = defaultStore()): string | null {
+  const used = new Set(listSlots(store).map((s) => s.slot));
+  return SLOTS.find((s) => !used.has(s)) ?? null;
+}
+
+const FILE_MAGIC = 'lysoe-island';
+/** An island as a file the family can keep or move to another device. */
+export function exportIsland(state: Record<string, unknown>): { filename: string; text: string } {
+  const body = JSON.parse(serialize(state));
+  const name = String(state.name || 'Lysoe').replace(/[^A-Za-z0-9ÆØÅæøå _-]/g, '').trim() || 'Lysoe';
+  return { filename: `${name} - dag ${state.day ?? 1}.lysoe.json`, text: JSON.stringify({ type: FILE_MAGIC, ...body }) };
+}
+/** Reads an island file (or a raw save). Returns the game state, or null if the file is not an island. */
+export function importIsland(text: string): Record<string, unknown> | null {
+  try {
+    const raw = JSON.parse(text);
+    if (!raw || typeof raw !== 'object') return null;
+    if (raw.type !== undefined && raw.type !== FILE_MAGIC) return null;
+    const { type: _t, ...rest } = raw;
+    const s = deserialize(JSON.stringify(rest));
+    if (!s || typeof s.grade !== 'number' || !Array.isArray(s.ents)) return null;
+    return s;
+  } catch { return null; }
+}

@@ -72,3 +72,34 @@ describe('saves', () => {
     expect(JSON.parse(serialize(playedState())).schema).toBe(3);
   });
 });
+
+import { listSlots, freeSlot, exportIsland, importIsland } from '../src/engine/save.ts';
+describe('several islands and island files', () => {
+  it('lists the islands on the device and finds a free slot', () => {
+    const st = memStore();
+    expect(listSlots(st)).toEqual([]);
+    saveGame({ ...playedState(), name: 'Alma' }, 'slot1', st);
+    saveGame({ ...playedState(), name: 'Bo', day: 7 }, 'slot3', st);
+    const l = listSlots(st);
+    expect(l.map((s) => [s.slot, s.name, s.day])).toEqual([['slot1', 'Alma', 3], ['slot3', 'Bo', 7]]);
+    expect(freeSlot(st)).toBe('slot2');
+  });
+  it('says when all four slots are used', () => {
+    const st = memStore();
+    for (const s of ['slot1', 'slot2', 'slot3', 'slot4']) saveGame(playedState(), s, st);
+    expect(freeSlot(st)).toBeNull();
+  });
+  it('round-trips an island through a file', () => {
+    const s = { ...playedState(), ents: [{ k: 'tent', x: 28, y: 40 }] };
+    const f = exportIsland(s);
+    expect(f.filename).toBe('Alma - dag 3.lysoe.json');
+    const back = importIsland(f.text)!;
+    expect(back.name).toBe('Alma');
+    expect(back.inv).toEqual(s.inv);
+  });
+  it('rejects files that are not islands', () => {
+    expect(importIsland('hello')).toBeNull();
+    expect(importIsland(JSON.stringify({ type: 'something-else' }))).toBeNull();
+    expect(importIsland(JSON.stringify({ a: 1 }))).toBeNull();
+  });
+});

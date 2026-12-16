@@ -5,8 +5,10 @@ $('#icGear').innerHTML=IC.gear;$('#icBulb').innerHTML=IC.bulb;$('#icEat').innerH
 const FOODS=['suppe',...FOODKEYS.filter(k=>k!=='suppe'),'baer'];
 const ACT={
  close:()=>closeModal(),
- newgame:()=>{const s=newState({grade:selGrade,name:$('#nm').value.trim(),color:selColor,tts:$('#ttsChk').checked});s.lang=selLang;startGame(s,true);},
- cont:()=>{const s=loadSave();if(s)startGame(s,false);},
+ newgame:()=>{const slot=freeSlot();if(!slot){toast(tr('Der er allerede 4 øer på enheden. Slet en først.'));return;}curSlot=slot;const s=newState({grade:selGrade,name:$('#nm').value.trim(),color:selColor,tts:$('#ttsChk').checked});s.lang=selLang;startGame(s,true);},
+ cont:b=>{curSlot=b.dataset.slot||'slot1';const s=loadSave(curSlot);if(s)startGame(s,false);},
+ importfile:()=>{const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';inp.onchange=()=>{const f=inp.files&&inp.files[0];if(!f)return;f.text().then(t=>{const s=importIsland(t);if(!s){toast(tr('Filen er ikke en Lysø-ø.'));return;}const slot=freeSlot();if(!slot){toast(tr('Der er allerede 4 øer på enheden. Slet en først.'));return;}saveGame(s,slot);toast(tr('Øen er hentet ind.'));renderStart();});};inp.click();},
+ exportfile:()=>{save();const f=exportIsland(S);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([f.text],{type:'application/json'}));a.download=f.filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);toast(tr('Øen er gemt som fil.'));},
  pipNext:()=>nextSay(),
  speak:()=>{if(cur)speak(cur.text,true);},
  readpage:b=>{const c=CON.find(c=>c.id===b.dataset.id);speak(tr(c.t)+'. '+c.txt(S.concepts[c.id]),true);},
@@ -28,7 +30,7 @@ const ACT={
  tomenu:()=>{save();closeModal();showStart();},
  parents:()=>openParents(),
  wipe:()=>{openModal('wipe',`<h2>${tr('Slet øen?')}</h2><p>${tr('Alt på denne ø bliver slettet fra enheden. Det kan ikke fortrydes.')}</p><div class="acts"><button class="pri" data-act="settings">${tr('Nej, behold den')}</button><button data-act="wipe2">${tr('Ja, slet')}</button></div>`);},
- wipe2:()=>{wipeGame();closeModal();showStart();}
+ wipe2:()=>{wipeGame(curSlot);closeModal();showStart();}
 };
 Object.assign(ACT,ACT_EXTRA);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=ACT[b.dataset.act];if(f)f(b,e);});
@@ -41,6 +43,7 @@ function openSettings(){
  <p class="small">${tr('Oplæsning bruger kun en stemme, der er installeret på enheden.')} <button class="sm" data-act="voicehelp">${tr('Hjælp til oplæsning')}</button></p>
  <h3>${tr('Sådan spiller du')}</h3><p>${tr('Tryk på jorden for at gå, og tryk på ting for at bruge dem. På en computer kan du også gå med piletasterne og bruge ting med mellemrum. Spørg Pip, hvis du sidder fast.')}</p>
  <h3>${tr('Om spillet')}</h3><p class="small">${tr('Lysø er et gratis spil til 2.–5. klasse, bygget på udkastene til de nye fagplaner i matematik og natur/teknologi. Ingen reklamer, ingen konti, ingen sporing. Spillet gemmer kun på denne enhed og sender ingen data.')}</p>
+ <div class="tog"><button class="sm" data-act="exportfile">${tr('Gem øen som fil')}</button></div><p class="small">${tr('Filen kan hentes ind igen på en anden enhed fra startmenuen.')}</p>
  <div class="acts"><button data-act="wipe">${tr('Slet øen')}</button><button data-act="parents">${tr('Til voksne')}</button><button data-act="tomenu">${tr('Til startmenuen')}</button><button class="pri" data-act="close">${tr('Spil videre')}</button></div>`);
 }
 /* oversigt til lærere og forældre – kun ud fra det, der er gemt på enheden */
@@ -60,7 +63,7 @@ let selGrade=3,selColor=COLORS[0],selLang='da';
 function showStart(){demo=true;S=newState({grade:3});S.open=[1,2,3,4,5];placeNpcs();reindex();initGoats();buildFog(S.open);build=null;renderBuild();queue=[];cur=null;$('#pip').hidden=true;showHud(false);$('#start').hidden=false;renderStart();}
 let langPicked=false;
 function renderStart(){
- const sv=loadSave();if(sv&&sv.lang&&!langPicked)selLang=sv.lang;S.lang=selLang;[...$('#langs').children].forEach(x=>x.classList.toggle('on',x.dataset.l===selLang));applyLang();$('#nm').placeholder=tr('Fx Feltforsker');$('#contBox').innerHTML=sv?`<button class="pri" data-act="cont" style="width:100%">${tr('Fortsæt på din ø')} (${gradeLbl(sv.grade)}, ${tr('dag')} ${sv.day})</button><p class="small" style="text-align:center">${tr('eller start forfra herunder')}</p>`:'';
+ const slots=listSlots(),sv=slots.length?loadSave(slots[0].slot):null;if(sv&&sv.lang&&!langPicked)selLang=sv.lang;S.lang=selLang;[...$('#langs').children].forEach(x=>x.classList.toggle('on',x.dataset.l===selLang));applyLang();$('#nm').placeholder=tr('Fx Feltforsker');$('#contBox').innerHTML=(slots.length?`<label class="f">${tr(slots.length>1?'Øerne på denne enhed':'Din ø')}</label>`+slots.map(s=>`<button class="pri" data-act="cont" data-slot="${s.slot}" style="width:100%;margin-bottom:6px">${tr('Fortsæt')}${s.name?': '+esc(s.name):''} (${gradeLbl(s.grade)}, ${tr('dag')} ${s.day})</button>`).join('')+`<p class="small" style="text-align:center">${tr('eller start en ny ø herunder')}</p>`:'')+`<p style="text-align:center;margin:0 0 4px"><button class="sm" data-act="importfile">${tr('Hent en ø fra en fil')}</button></p>`;
  $('#grades').innerHTML=[2,3,4,5].map(g=>`<button data-g="${g}" class="${selGrade===g?'on':''}">${gradeLbl(g)}</button>`).join('');
  $('#colors').innerHTML=COLORS.map(c=>`<button class="sw ${selColor===c?'on':''}" data-c="${c}" style="background:${c}" aria-label="Farve"></button>`).join('');
  $('#ttsChk').checked=selGrade===2;}

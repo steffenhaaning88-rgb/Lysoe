@@ -53,8 +53,9 @@ function addEnt(e){S.ents.push(e);rebuildGrid();return e;}
 function delEnt(e){S.ents.splice(S.ents.indexOf(e),1);rebuildGrid();}
 function rebuildGrid(){entGrid.fill(-1);S.ents.forEach((e,n)=>{if(e.hidden)return;const w=e.w||1,h=e.h||1;for(let y=e.y;y<e.y+h;y++)for(let x=e.x;x<e.x+w;x++)if(inMap(x,y))entGrid[I(x,y)]=n;});}
 function reindex(){objAt=new Map();for(const o of S.objs)objAt.set(I(o.x,o.y),o);rebuildGrid();}
-function save(){if(demo)return;saveGame(S);}          // v2: versioned saves, see src/engine/save.ts
-function loadSave(){const s=loadGame();return s&&s.v===2?s:null;}
+let curSlot='slot1'; // v2: up to four islands per device (src/engine/save.ts)
+function save(){if(demo)return;saveGame(S,curSlot);}
+function loadSave(slot){const s=loadGame(slot||curSlot);return s&&s.v===2?s:null;}
 
 /* ---------- regler for felter ---------- */
 const tideVal=()=>tideAt(S.gt);          // v2: rules in src/engine/time.ts
@@ -152,11 +153,13 @@ function chapterDone(ch){
  const r=PG.completeChapter(S,ch,CHAP);if(!r.first)return;const C=CHAP[ch],N=CHAP[ch+1];
  if(r.opened)buildFog(S.open);
  save();
- setTimeout(()=>{openModal('done',`<h2>${tr('Kapitel')} ${ch} ${tr('er klaret!')}</h2><p>${tr(C.doneText)}</p>
+ // v2: never replace a window the child has open – wait until it is closed
+ const showDone=()=>{if(modal){setTimeout(showDone,500);return;}openModal('done',`<h2>${tr('Kapitel')} ${ch} ${tr('er klaret!')}</h2><p>${tr(C.doneText)}</p>
  <p>${tr('Dage på øen')}: <b>${S.day}</b> · ${tr('Sider i Feltdagbogen')}: <b>${Object.keys(S.concepts).length}</b> · <span class="stars">${tr('Stjerner')}: ${S.stars.length}</span></p>
  ${N?`<h3>${tr('Næste kapitel')}: ${tr(N.title)}</h3><p>${tr(N.teaser)}</p>`:`<p>${tr('Du har klaret hele Lysø! Tak fordi du var med på forskerholdet.')}</p>`}
  <div class="acts"><button data-act="book">${tr('Se Feltdagbogen')}</button><button class="pri" data-act="close">${tr('Spil videre')}</button></div>`);
- if(N)setTimeout(()=>{if(MIS[S.mission])checkMission();},400);},900);
+ if(N)setTimeout(()=>{if(MIS[S.mission])checkMission();},400);};
+ setTimeout(showDone,900);
 }
 
 /* ---------- feltdagbog ---------- */

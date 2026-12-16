@@ -18,3 +18,8 @@ async function boot() {
   await import('virtual:lysoe-legacy');
 }
 boot();
+
+// Offline play and "add to home screen": register the service worker (production builds only).
+if (import.meta.env.PROD && 'serviceWorker' in navigator && !new URLSearchParams(location.search).has('nosw')) {
+  addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { /* offline support is optional */ }));
+}
