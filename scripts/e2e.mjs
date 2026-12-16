@@ -287,6 +287,9 @@ async function freeBuildCheck() {
   const placed = await ev(`(()=>{const out=[];for(const [type,w,h] of [['bench',1,1],['lantern',1,1],['flag',1,1],['flowerbed',3,2],['path',4,1]]){const B=BUILDS[type];let ok=false;
     for(let r=1;r<10&&!ok;r++)for(let a=0;a<24&&!ok;a++){const x=Math.round(S.px+Math.cos(a/24*6.283)*r),y=Math.round(S.py+Math.sin(a/24*6.283)*r),rect={x,y,w,h};
       if(B.info(rect,rectInfo(rect,false)).can){build={type,rect,drag:null};placeBuild();ok=true;}}out.push(type+':'+ok);}return out.join(' ');})()`);
+  // building right where you stand must not shut you in
+  const stuck = await ev("(()=>{let x=Math.floor(S.px),y=Math.floor(S.py);for(let r=0;r<6;r++){const rect={x:x+r,y,w:1,h:1};if(BUILDS.bench.info(rect,rectInfo(rect,false)).can){S.px=x+r+.5;S.py=y+.5;build={type:'bench',rect,drag:null};placeBuild();return walkable(Math.floor(S.px),Math.floor(S.py))?'free':'stuck';}}return 'no spot';})()");
+  if (stuck !== 'free') fail('free', `building on the player's square: ${stuck}`); else console.log('  ✓ building where you stand moves you out of the way');
   const walk = await ev("(()=>{const p=E('path');return p?walkable(p.x,p.y)&&walkable(p.x+3,p.y):false;})()");
   await ev('queue=[];nextSay();S.dayT=268;showHud(false)'); await page.waitForTimeout(1200);
   await page.screenshot({ path: `${OUT}/freebuild.png` });

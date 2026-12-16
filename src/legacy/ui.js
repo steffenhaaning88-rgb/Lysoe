@@ -78,7 +78,7 @@ $('#grades').addEventListener('click',e=>{const b=e.target.closest('button');if(
 $('#colors').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selColor=b.dataset.c;[...$('#colors').children].forEach(x=>x.classList.toggle('on',x===b));});
 $('#langs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selLang=b.dataset.l;langPicked=true;renderStart();});
 function startGame(s,fresh){
- S=s;demo=false;placeNpcs();reindex();initGoats();buildFog(S.open);if(fresh)spawnShells(6);$('#start').hidden=true;showHud(true);lastMis='';lastInv='';queue=[];cur=null;applyLang();
+ S=s;demo=false;placeNpcs();reindex();initGoats();buildFog(S.open);unstick();if(fresh)spawnShells(6);$('#start').hidden=true;showHud(true);lastMis='';lastInv='';queue=[];cur=null;applyLang();
  if(fresh){say('Pip','Hej! Jeg er Pip, din lille måledrone. Jeg kører på solceller, så om natten bliver jeg søvnig.');
   say('Pip','Velkommen til Lysø! Øen er skabt af en vulkan under havet. Ingen har boet her før, så vi skal bygge alt fra bunden. Det meste af øen er stadig skjult i tåge.');
   say('Pip','Tryk på jorden for at gå. Tryk på et træ, en sten eller en busk for at samle. Du kan også bruge piletasterne og mellemrum.');}

@@ -233,7 +233,11 @@ function renderBuild(){
  el.innerHTML=`<div class="types">${Object.keys(BUILDS).filter(k=>BUILDS[k].show()).map(k=>`<button class="sm ${b.type===k?'on':''}" data-act="btype" data-t="${k}" ${BUILDS[k].avail()?'':'disabled'}>${tr(BUILDS[k].label)}</button>`).join('')}</div>
  <div class="info">${info}</div><div class="row" style="justify-content:flex-end"><button data-act="bcancel">${tr('Luk')}</button><button class="pri" data-act="bplace" ${can?'':'disabled'}>${tr('Byg her')}</button></div>`;
 }
-function placeBuild(){const b=build;if(!b||!b.rect)return;const B=BUILDS[b.type];const r=B.info(b.rect,rectInfo(b.rect,B.snow));if(!r.can)return;B.place(b.rect,rectInfo(b.rect,B.snow));sfx('win');build=null;renderBuild();rebuildGrid();checkMission();save();}
+function placeBuild(){const b=build;if(!b||!b.rect)return;const B=BUILDS[b.type];const r=B.info(b.rect,rectInfo(b.rect,B.snow));if(!r.can)return;B.place(b.rect,rectInfo(b.rect,B.snow));sfx('win');build=null;renderBuild();rebuildGrid();unstick();checkMission();save();}
+// v2: never leave the player shut inside something just built (or loaded that way) – step out to the nearest free square
+function unstick(){const x=Math.floor(S.px),y=Math.floor(S.py);if(walkable(x,y))return false;let best=null,bd=1e9;
+ for(let r=1;r<12&&!best;r++)for(let yy=y-r;yy<=y+r;yy++)for(let xx=x-r;xx<=x+r;xx++){if(!walkable(xx,yy))continue;const d=Math.hypot(xx-x,yy-y);if(d<bd){bd=d;best={x:xx,y:yy};}}
+ if(!best)return false;S.px=best.x+.5;S.py=best.y+.5;path=null;pending=null;acting=null;return true;}
 
 /* ---------- input ---------- */
 const keys={};
