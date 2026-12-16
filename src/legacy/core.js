@@ -148,7 +148,11 @@ const PEV={say:(w,t)=>say(w,t),toast:t=>toast(tr(t)),sfx:n=>sfx(n),save:()=>save
 function checkMission(){PG.checkMission(S,MIS,PEV);}
 function stars(id,txt){if(!PG.awardStar(S,id,txt))return;toast(tr('Opdagelsesstjerne')+': '+tr(txt));sfx('win');}
 function unlock(id,data){if(!PG.unlockConcept(S,id,data))return;const c=CON.find(c=>c.id===id);sfx('page');
- toast(tr('Ny side i Feltdagbogen')+': '+tr(c.t));say('Pip',`${tr('Nyt ord i Feltdagbogen')}: ${tr(c.t)}! ${tr('Tryk på Feltdagbog for at læse siden.')}`);save();}
+ toast(tr('Ny side i Feltdagbogen')+': '+tr(c.t));say('Pip',`${tr('Nyt ord i Feltdagbogen')}: ${tr(c.t)}! ${tr('Tryk på Feltdagbog for at læse siden.')}`);save();
+ if(WHY[id])queueWhy(id);}
+// v2: why-questions – the child explains why the puzzle worked (src/content/why.ts); waits until no window is open
+let whyWaiting=0;
+function queueWhy(id){whyWaiting++;const show=()=>{if(demo||!S||(S.why&&S.why[id]&&S.why[id].done)){whyWaiting--;return;}if(modal||build){setTimeout(show,700);return;}whyWaiting--;openModal('why',whyHtml(id,S.lang));};setTimeout(show,2600);}
 function chapterDone(ch){
  const r=PG.completeChapter(S,ch,CHAP);if(!r.first)return;const C=CHAP[ch],N=CHAP[ch+1];
  if(r.opened)buildFog(S.open);

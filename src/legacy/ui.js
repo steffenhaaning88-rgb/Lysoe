@@ -27,6 +27,8 @@ const ACT={
  setlang:b=>{S.lang=b.dataset.l;lastMis='';lastInv='';applyLang();openSettings();save();},
  togtts:()=>{S.tts=!S.tts;openSettings();save();},togsnd:()=>{S.sound=!S.sound;openSettings();save();},togmusic:()=>{S.music=S.music===false;openSettings();save();},
  a11y:b=>{A11Y=a11yClick(A11Y,b.dataset.k,b.dataset.v);if(modal==='settings')openSettings();else renderStart();},
+ whyans:b=>{const r=whyAnswer(S,b.dataset.id,+b.dataset.i,S.lang);$('#whymsg').textContent=r.text;sfx(r.right?'win':'creak');if(r.right){document.querySelectorAll('#modal [data-act=whyans]').forEach((x,i)=>{x.disabled=true;if(i===+b.dataset.i)x.classList.add('pri');});$('#whymsg').insertAdjacentHTML('afterend',`<div class="acts"><button class="pri" data-act="close">${tr('Spil videre')}</button></div>`);speak(r.text);}save();},
+ teacher:()=>openModal('teacher',teacherHtml(S.lang)),printguide:()=>window.print(),
  voicehelp:()=>{pickVoice();openModal('voice',voiceHelpHtml(S.lang,undefined,voice?voice.name:undefined));},
  tomenu:()=>{save();closeModal();showStart();},
  parents:()=>openParents(),
@@ -55,10 +57,11 @@ function openParents(){
  openModal('parents',`<h2>${tr('Til lærere og forældre')}</h2>
  <p>${tr('Her kan du se, hvad barnet har opdaget. Der er ingen karakterer. Oplysningerne findes kun på denne enhed.')}</p>
  <p>${tr('Klassetrin')}: <b>${gradeLbl(S.grade)}</b> · ${tr('Dage på øen')}: <b>${S.day}</b> · ${tr('Kapitler klaret')}: <b>${S.chDone.length}</b> · <span class="stars">${tr('Stjerner')}: ${S.stars.length}</span></p>
+ ${S.why&&Object.keys(S.why).length?`<p>${tr('Forklarede hvorfor')}: <b>${Object.values(S.why).filter(w=>w.first).length} ${tr('af')} ${Object.keys(S.why).length}</b> ${tr('rigtigt i første forsøg')}.</p>`:''}
  <table class="tbl"><thead><tr><th>${tr('Kapitel')}</th><th>${tr('Begreb')}</th><th>${tr('Status')}</th></tr></thead><tbody>${rows}</tbody></table>
  ${sk?`<h3>${tr('Tilpasning undervejs')}</h3><ul>${sk}</ul>`:''}
  <h3>${tr('Snak om det bagefter')}</h3><p>${tr('Spørg fx: Hvad byggede du i dag? Hvordan fandt du ud af, hvor mange stammer du skulle bruge? Hvorfor holdt broen – eller hvorfor faldt den?')}</p>
- <div class="acts"><button class="pri" data-act="close">${tr('Luk')}</button></div>`);
+ <div class="acts"><button data-act="teacher">${tr('Lærervejledning')}</button><button class="pri" data-act="close">${tr('Luk')}</button></div>`);
 }
 /* ---------- start ---------- */
 let A11Y=loadA11y();applyA11y(A11Y); // v2: accessibility settings per device (src/ui/a11y.ts)
@@ -117,6 +120,8 @@ if(SB.STORYBOOK){document.body.classList.add('sb');SB.installPuzzleStyle();
  K('dock',e=>at(e.x,e.y,c=>{SB.dock(c,tNow);label(c,tr('Molen'),-110,10,13);}));
  K('balloon',e=>{const up=!!S.balloonUp;at(e.x,e.y,c=>{SB.balloonBase(c,up,tNow);label(c,tr('Ballonsonde'),24,-4,12);});if(up)at(e.x,e.y-4.2+Math.sin(tNow*.8)*.15,c=>SB.balloon(c,1));});
 }
+// v2: free building after chapter 5 (src/content/freebuild.ts)
+installFreeBuild({BUILDS,KINDS,HOOKS,S:()=>S,at,addEnt,say:(w,t)=>say(w,t),aTxt,isNight:()=>S.dayT>DUSK-20,tNow:()=>tNow});
 if(!terrainGL.ready)buildTerrain();showStart();requestAnimationFrame(loop);
 window.__lyso={get S(){return S},walkable,bfs,ter,T,W,H,BX,BY,isEast,buildable,ACT,tap,G,sleep,interact,entityAt,E,addEnt,setPos:(x,y)=>{S.px=x;S.py=y;},tideVal,reg,MIS,CON,checkMission,get DOCK(){return DOCK},get BAL(){return BAL},get TARGETS(){return typeof TARGETS!=="undefined"?TARGETS:null}};
 

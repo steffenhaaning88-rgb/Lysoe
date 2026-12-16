@@ -24,6 +24,9 @@ const LEGACY_IMPORTS = [
   "import * as PG from '/src/engine/progress.ts';",
   "import * as R from '/src/puzzles/rules.ts';",
   "import { GRADES } from '/src/content/grades.ts';",
+  "import { WHY, whyHtml, whyAnswer } from '/src/content/why.ts';",
+  "import { teacherHtml } from '/src/content/teacher.ts';",
+  "import { installFreeBuild } from '/src/content/freebuild.ts';",
 ];
 const ID = 'virtual:lysoe-legacy';
 

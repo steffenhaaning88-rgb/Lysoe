@@ -160,11 +160,17 @@ async function run(lang) {
   // --- every remaining mission ---
   await ev('S.inv.stamme=99;S.inv.braedt=99;S.inv.sten=99;S.inv.skal=99;S.inv.baer=99;S.inv.maelk=20');
   const total = await ev('MIS.length');
-  let chaptersSeen = 0;
+  let chaptersSeen = 0; const whyAnswered = [];
   for (let guard = 0; guard < 40; guard++) {
     const idx = await ev('S.mission');
     if (idx >= total) break;
     const id = await ev('MIS[S.mission].id');
+    // a "why?" question may be waiting: give it the moment a child would, then answer it (right answer)
+    if (await ev('whyWaiting>0')) { await ev('if(modal&&modal!=="why")closeModal();'); await page.waitForFunction(() => window.__lysoEval("modal==='why'||whyWaiting===0"), null, { timeout: 8000 }).catch(() => {}); }
+    if (await ev("modal==='why'")) {
+      const r = await ev("(()=>{const b=document.querySelector('#modal [data-act=whyans]');const id=b.dataset.id;const ok=WHY[id][S.lang].ok;document.querySelectorAll('#modal [data-act=whyans]')[ok].click();return id+':'+(S.why[id]&&S.why[id].done);})()");
+      whyAnswered.push(r);
+    }
     // a finished chapter shows its own screen ~1 s later – wait for it, then close it
     if (await ev('S.chDone.length') > chaptersSeen) { await settle(1600); chaptersSeen = await ev('S.chDone.length'); }
     await ev('if(modal)closeModal();build=null;renderBuild();queue=[];nextSay();');
@@ -217,6 +223,8 @@ async function run(lang) {
     else console.log(`  ✓ ${String(idx + 1).padStart(2)} ${id}${after > idx + 1 ? ' (built → solved for real, next mission solved too)' : ''}`);
     await ev('if(modal)closeModal();');
   }
+  console.log(`  ✓ answered ${whyAnswered.length} "why?" questions: ${whyAnswered.join(', ')}`);
+  if (whyAnswered.some((r) => !r.endsWith('true'))) fail(lang, `a "why?" answer was not accepted: ${whyAnswered}`);
   const end = await ev('JSON.stringify({m:S.mission,ch:S.chDone,open:S.open,pages:Object.keys(S.concepts).length})');
   console.log(`  end state: ${end}`);
   const e = JSON.parse(end);
@@ -260,6 +268,29 @@ async function classicSmoke() {
   if (sb) fail('classic', 'storybook theme is on in classic mode');
   for (const e of errors) fail('classic', `JS error: ${e.split('\n')[0]}`);
   if (!sb && !errors.length) console.log('  ✓ classic look starts without errors');
+  await page.close();
+}
+
+async function freeBuildCheck() {
+  console.log('\n▶ Free building after chapter 5');
+  const page = await browser.newPage({ viewport: { width: 1100, height: 750 } });
+  const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+  const ev = (c) => page.evaluate((x) => window.__lysoEval(x), c);
+  await page.goto(URL); await page.waitForTimeout(1000);
+  await page.click('[data-act=newgame]'); await page.waitForTimeout(600);
+  const before = await ev("BUILDS.bench.avail()");
+  await ev("queue=[];nextSay();S.chDone=[1,2,3,4,5];S.open=[1,2,3,4,5];buildFog(S.open);S.mission=MIS.length;S.inv.braedt=50;S.inv.sten=50;S.px=CAMP.x+.5;S.py=CAMP.y+3.5;");
+  const placed = await ev(`(()=>{const out=[];for(const [type,w,h] of [['bench',1,1],['lantern',1,1],['flag',1,1],['flowerbed',3,2],['path',4,1]]){const B=BUILDS[type];let ok=false;
+    for(let r=1;r<10&&!ok;r++)for(let a=0;a<24&&!ok;a++){const x=Math.round(S.px+Math.cos(a/24*6.283)*r),y=Math.round(S.py+Math.sin(a/24*6.283)*r),rect={x,y,w,h};
+      if(B.info(rect,rectInfo(rect,false)).can){build={type,rect,drag:null};placeBuild();ok=true;}}out.push(type+':'+ok);}return out.join(' ');})()`);
+  const walk = await ev("(()=>{const p=E('path');return p?walkable(p.x,p.y)&&walkable(p.x+3,p.y):false;})()");
+  await ev('queue=[];nextSay();S.dayT=268;showHud(false)'); await page.waitForTimeout(1200);
+  await page.screenshot({ path: `${OUT}/freebuild.png` });
+  if (before) fail('free', 'free building was open before chapter 5');
+  if (/false/.test(placed)) fail('free', `could not build: ${placed}`);
+  if (!walk) fail('free', 'cannot walk on the path');
+  for (const e of errors) fail('free', `JS error: ${e.split('\n')[0]}`);
+  if (!before && !/false/.test(placed) && walk && !errors.length) console.log(`  ✓ locked until chapter 5, then built ${placed.replace(/:true/g, '')}; the path can be walked on`);
   await page.close();
 }
 
@@ -342,6 +373,7 @@ try {
   // E2E_ONLY=extras skips the two long play-throughs (for quick checks while developing)
   if (process.env.E2E_ONLY !== 'extras') { await run('da'); await run('en'); }
   await classicSmoke();
+  await freeBuildCheck();
   await a11yCheck();
   await slotsCheck();
   await offlineCheck();

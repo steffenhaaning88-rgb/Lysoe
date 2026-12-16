@@ -164,3 +164,13 @@ body.calm *,body.calm *::before,body.calm *::after{animation:none!important;tran
 .tog{flex-wrap:wrap}
 .tog button,.seg button{white-space:nowrap}
 #start summary{cursor:pointer;font-weight:700;margin-top:4px}
+.guide .gch{border-top:2px dashed rgba(46,38,34,.3);margin-top:12px;padding-top:4px}
+.guide ul{margin:4px 0 8px;padding-left:22px}
+@media print{
+ body *{visibility:hidden!important}
+ #modal,#modal .card,#modal .card *{visibility:visible!important}
+ #modal{position:static;background:none;padding:0;display:block}
+ #modal .card{position:absolute;left:0;top:0;max-height:none;overflow:visible;box-shadow:none!important;border:0!important;background:#fff!important;zoom:1!important}
+ #modal .acts{display:none!important}
+ canvas{display:none!important}
+}

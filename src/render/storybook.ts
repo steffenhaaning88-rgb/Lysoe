@@ -641,3 +641,43 @@ export function installPuzzleStyle(): void {
   if (!modal) return;
   new MutationObserver((muts) => { for (const m of muts) restyle(m.target as ParentNode); }).observe(modal, { childList: true, subtree: true });
 }
+
+/* ---------- free-build decorations (after chapter 5) ---------- */
+export function bench(c: Ctx) {
+  shadow(c, 24, 42, 17, 3.5);
+  for (const x of [9, 35]) { rr(c, x, 28, 4, 14, 1.5); wash(c, '#6a4224', '#93633a', '#36200e', [x, 28, 4, 14], 1.2); }
+  plank(c, 5, 15, 38, 6, 0); plank(c, 5, 24, 38, 6, 1);
+}
+export function lantern(c: Ctx, lit: boolean, t: number) {
+  shadow(c, 24, 43, 6, 2);
+  rr(c, 22.5, 12, 3, 31, 1); wash(c, '#3a3f44', '#6a7078', '#15181a', [22, 12, 4, 31], 1.2);
+  if (lit) { c.save(); c.globalAlpha = 0.35 + 0.05 * Math.sin(t * 7); const g = c.createRadialGradient(24, 6, 1, 24, 6, 20); g.addColorStop(0, '#ffe08a'); g.addColorStop(1, 'rgba(255,224,138,0)'); c.fillStyle = g; c.beginPath(); c.arc(24, 6, 20, 0, 7); c.fill(); c.restore(); }
+  rr(c, 18, -1, 12, 14, 2); wash(c, lit ? '#ffd36b' : '#cfe6f2', lit ? '#fff2c0' : '#ffffff', lit ? '#e8a030' : '#8fb6cc', [18, -1, 12, 14], 1.4);
+  poly(c, [[16, -1], [24, -7], [32, -1]]); wash(c, '#3a3f44', '#6a7078', '#15181a', [16, -7, 16, 6], 1.2);
+}
+export function flag(c: Ctx, color: string, t: number) {
+  shadow(c, 24, 43, 5, 2);
+  rr(c, 22.5, -8, 3, 51, 1); wash(c, '#e8c590', '#fbe7c4', '#a8743f', [22, -8, 4, 51], 1.2);
+  const w = (k: number) => Math.sin(t * 4 + k) * 2.2;
+  c.beginPath(); c.moveTo(25, -6); c.quadraticCurveTo(33, -8 + w(0), 41, -5 + w(1)); c.lineTo(41, 7 + w(1)); c.quadraticCurveTo(33, 4 + w(0), 25, 6); c.closePath();
+  wash(c, color, tint(color, 0.4), tint(color, -0.45), [25, -8, 16, 16], 1.4);
+  star(c, 33, 0 + w(0.5) * 0.5, 2.6);
+}
+export function flowerbed(c: Ctx, wT: number, hT: number, seed: number) {
+  const w = wT * 48, h = hT * 48;
+  rr(c, 3, 3, w - 6, h - 6, 10); wash(c, '#6b4a2e', '#8f6a46', '#3c2614', [3, 3, w - 6, h - 6], 1.6);
+  const r = rnd(seed), cols = ['#e0533d', '#f2c230', '#ffffff', '#c86ad8', '#ff9a85'];
+  for (let y = 14; y < h - 8; y += 14) for (let x = 14; x < w - 8; x += 14) {
+    const fx = x + (r() - 0.5) * 6, fy = y + (r() - 0.5) * 6, col = cols[Math.floor(r() * cols.length)];
+    line(c, [[fx, fy + 2], [fx, fy + 7]], 1.2, '#2f6a35');
+    for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; c.beginPath(); c.arc(fx + Math.cos(a) * 2.6, fy + Math.sin(a) * 2.6, 2, 0, 7); c.fillStyle = col; c.fill(); }
+    c.beginPath(); c.arc(fx, fy, 1.5, 0, 7); c.fillStyle = '#f2c230'; c.fill();
+  }
+}
+export function path(c: Ctx, wT: number, hT: number, seed: number) {
+  const r = rnd(seed);
+  for (let y = 0; y < hT * 48; y += 16) for (let x = (y / 16) % 2 ? 8 : 0; x < wT * 48; x += 16) {
+    blobPath(c, ellipsePts(x + 8, y + 8, 7 + r() * 1.5, 6 + r(), 7, 0.2, Math.floor(r() * 1000)), 0.5);
+    wash(c, '#c9c2b4', '#ece6da', '#8a8274', [x, y, 16, 16], 1.1);
+  }
+}
