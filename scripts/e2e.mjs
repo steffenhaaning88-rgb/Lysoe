@@ -132,10 +132,13 @@ async function run(lang) {
   // --- every remaining mission ---
   await ev('S.inv.stamme=99;S.inv.braedt=99;S.inv.sten=99;S.inv.skal=99;S.inv.baer=99;S.inv.maelk=20');
   const total = await ev('MIS.length');
+  let chaptersSeen = 0;
   for (let guard = 0; guard < 40; guard++) {
     const idx = await ev('S.mission');
     if (idx >= total) break;
     const id = await ev('MIS[S.mission].id');
+    // a finished chapter shows its own screen ~1 s later – wait for it, then close it
+    if (await ev('S.chDone.length') > chaptersSeen) { await settle(1600); chaptersSeen = await ev('S.chDone.length'); }
     await ev('if(modal)closeModal();build=null;renderBuild();queue=[];nextSay();');
     // the mission's intro (runs start() hooks)
     await ev('checkMission()');
