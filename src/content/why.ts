@@ -60,6 +60,18 @@ export const WHY: Record<string, { da: Why; en: Why }> = {
     en: { q: 'Why must the team not catch more fish than are added each year?', a: ['The fish would get too big', 'The boat would get too heavy', 'There would be fewer and fewer fish until they are gone'], ok: 2,
       explain: 'If you catch more than are added, the stock shrinks every year. If you catch at most what is added, you can fish for many years.' },
   },
+  trekanter: {
+    da: { q: 'Hvorfor holdt væggen med trekanter i stormen?', a: ['Trekanter er tungere end firkanter', 'Vinden kan ikke lide trekanter', 'En trekant kan ikke skubbes skæv, når siderne ikke kan blive længere eller kortere'], ok: 2,
+      explain: 'I en firkant kan hjørnerne dreje, så den klapper sammen som en parallelogram. I en trekant låser de tre sider hinanden fast. Derfor er tagspær, broer og master fulde af trekanter.' },
+    en: { q: 'Why did the wall with triangles hold in the storm?', a: ['Triangles are heavier than squares', 'The wind doesn’t like triangles', 'A triangle can’t be pushed out of shape when its sides can’t get longer or shorter'], ok: 2,
+      explain: 'In a square the corners can turn, so it folds up like a parallelogram. In a triangle the three sides lock each other in place. That is why roof trusses, bridges and masts are full of triangles.' },
+  },
+  vandtryk: {
+    da: { q: 'Hvorfor viser trykmåleren mere, jo dybere klokken kommer?', a: ['Der ligger mere vand ovenover, og det vand vejer noget', 'Vandet er koldere dybt nede', 'Klokken bliver tungere'], ok: 0,
+      explain: 'Vand er tungt: en kasse med 1 kubikmeter vand vejer 1000 kg. Jo dybere man er, jo mere vand trykker ovenfra. Derfor skal en dykkerklokke være stærk.' },
+    en: { q: 'Why does the pressure gauge show more the deeper the bell goes?', a: ['There is more water above, and that water weighs something', 'The water is colder deep down', 'The bell gets heavier'], ok: 0,
+      explain: 'Water is heavy: a box of 1 cubic metre of water weighs 1000 kg. The deeper you are, the more water presses from above. That is why a diving bell has to be strong.' },
+  },
 };
 
 /** The question window. Buttons use data-act="whyans" data-id / data-i. */

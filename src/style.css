@@ -197,3 +197,5 @@ body.sb .chstep button.on{background:#2a6f97}
 #modal .bad{color:var(--bad);font-weight:700}
 /* v2: pictures of the working */
 .working{display:block;width:100%;max-width:360px;margin:6px auto}
+@keyframes spin67{to{transform:rotate(360deg)}}
+body.calm [style*="spin67"]{animation:none!important}

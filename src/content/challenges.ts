@@ -7,9 +7,9 @@ import { bridgeHolds, bridgeCost, bridgeSpans, spanCapacity, leverLifts, powerBu
 import { GRADES, type Grade, type GradeData } from './grades.ts';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-export type ChalId = 'bro' | 'sten' | 'strom' | 'flaade' | 'fisk';
-export const CHAL_IDS: ChalId[] = ['bro', 'sten', 'strom', 'flaade', 'fisk'];
-export const CHAL_CH: Record<ChalId, number> = { bro: 1, sten: 2, strom: 3, flaade: 4, fisk: 5 };
+export type ChalId = 'bro' | 'sten' | 'strom' | 'flaade' | 'fisk' | 'storm' | 'dyk';
+export const CHAL_IDS: ChalId[] = ['bro', 'sten', 'strom', 'flaade', 'fisk', 'storm', 'dyk'];
+export const CHAL_CH: Record<ChalId, number> = { bro: 1, sten: 2, strom: 3, flaade: 4, fisk: 5, storm: 6, dyk: 7 };
 const G = (grade: number): GradeData => GRADES[Math.max(2, Math.min(5, grade)) as Grade];
 const r10 = (x: number) => Math.round(x / 10) * 10, r5 = (x: number) => Math.round(x / 5) * 5;
 
@@ -51,6 +51,13 @@ export const FISH_YEARS = 10;
 export const fishOk = (g: number, c: number) => fishYears(G(g).fish, c, FISH_YEARS).every((v) => v >= G(g).fish.start);
 export function fishBest(g: number): number { let c = 0; while (fishOk(g, c + 1) && c < 1000) c++; return c; }
 
+/** Ch. 6: how many turns in 10 s the anemometer makes in a storm. */
+export const stormData = (g: number) => (g >= 4 ? { m: 2, speed: 25 } : { m: 1, speed: 10 });
+export const stormTurns = (g: number) => (stormData(g).speed * 10) / stormData(g).m;
+/** Ch. 7: the bell can stand a pressure of `max`; how deep can it go? (pressure = 1 + depth ÷ 10) */
+export const diveMax = (g: number) => (g >= 4 ? 4.5 : 4);
+export const diveDepth = (g: number) => (diveMax(g) - 1) * 10;
+
 /* ---------- state ---------- */
 export interface ChalState { done?: boolean; tries?: number; pillars?: number[]; braces?: string[]; p?: number; s?: number; w?: number; b?: number; pumice?: number; c?: number; msg?: string; ok?: boolean; tested?: boolean }
 export const chalOpen = (S: any, id: ChalId) => !!S && Array.isArray(S.chDone) && S.chDone.includes(CHAL_CH[id]);
@@ -62,7 +69,9 @@ const TX = {
   da: {
     title: 'Udfordringer', intro: 'Sværere udgaver af øens opgaver. Hver udfordring giver en opdagelsesstjerne.', done: 'Klaret', try: 'Prøv', back: 'Tilbage', close: 'Luk', test: 'Test',
     locked: (c: number) => `Åbner, når kapitel ${c} er klaret.`, right: 'Udfordringen er klaret!',
-    names: { bro: 'Den billigste bro', sten: 'Den tunge kampesten', strom: 'Strøm til dobbelt så mange lamper', flaade: 'Flåden med den tunge last', fisk: 'Fisk i 10 år' },
+    names: { bro: 'Den billigste bro', sten: 'Den tunge kampesten', strom: 'Strøm til dobbelt så mange lamper', flaade: 'Flåden med den tunge last', fisk: 'Fisk i 10 år', storm: 'Vindmåleren i stormen', dyk: 'Det dybeste dyk' },
+    storm: (sp: number, m: number) => `Stormen blæser ${sp} meter i sekundet. Hver omgang på vindmåleren er ${m} meter. Hvor mange omgange drejer kopperne på 10 sekunder?`, turns: 'Omgange på 10 sekunder', stormFew: 'For få – så blæser det mindre end stormen.', stormMany: 'For mange – så blæser det mere end stormen.',
+    dyk: (mx: string) => `Dykkerklokken kan tåle et tryk på højst ${mx}. Trykket er 1 ved overfladen og bliver 1 større for hver 10 meter. Hvor dybt kan den dykke?`, metres: 'Meter', dykFew: 'Klokken kan komme dybere endnu.', dykMany: 'For dybt – så bliver trykket for stort.',
     bro: (w: number, n: number) => `Trillebøren er fyldt dobbelt op og vejer nu ${w} kg. Byg en bro, der holder – med højst ${n} stykker materiale (brædder + sten).`,
     pillars: 'Støttepiller (meter fra bredden)', braces: 'Skråstag på stykket', pieces: (b: number, s: number) => `Materiale: ${b} brædder + ${s} sten = ${b + s} stykker`,
     broFail: 'Plask! Et stykke af broen var for svagt.', broMany: (n: number, m: number) => `Broen holdt, men den brugte ${n} stykker. Kan du klare det med ${m}?`,
@@ -80,7 +89,9 @@ const TX = {
   en: {
     title: 'Challenges', intro: 'Harder versions of the island’s tasks. Each challenge gives a discovery star.', done: 'Done', try: 'Try', back: 'Back', close: 'Close', test: 'Test',
     locked: (c: number) => `Opens when chapter ${c} is done.`, right: 'Challenge complete!',
-    names: { bro: 'The cheapest bridge', sten: 'The heavy boulder', strom: 'Power for twice as many lamps', flaade: 'The raft with the heavy load', fisk: 'Fish for 10 years' },
+    names: { bro: 'The cheapest bridge', sten: 'The heavy boulder', strom: 'Power for twice as many lamps', flaade: 'The raft with the heavy load', fisk: 'Fish for 10 years', storm: 'The anemometer in the storm', dyk: 'The deepest dive' },
+    storm: (sp: number, m: number) => `The storm blows ${sp} metres per second. Each turn of the anemometer is ${m} metres. How many turns do the cups make in 10 seconds?`, turns: 'Turns in 10 seconds', stormFew: 'Too few – then the wind is weaker than the storm.', stormMany: 'Too many – then the wind is stronger than the storm.',
+    dyk: (mx: string) => `The diving bell can stand a pressure of at most ${mx}. The pressure is 1 at the surface and grows by 1 for every 10 metres. How deep can it dive?`, metres: 'Metres', dykFew: 'The bell can go deeper still.', dykMany: 'Too deep – then the pressure is too big.',
     bro: (w: number, n: number) => `The wheelbarrow is twice as full and now weighs ${w} kg. Build a bridge that holds – with at most ${n} pieces of material (planks + stones).`,
     pillars: 'Pillars (metres from the bank)', braces: 'Brace on the piece', pieces: (b: number, s: number) => `Material: ${b} planks + ${s} stones = ${b + s} pieces`,
     broFail: 'Splash! A piece of the bridge was too weak.', broMany: (n: number, m: number) => `The bridge held, but it used ${n} pieces. Can you do it with ${m}?`,
@@ -97,7 +108,7 @@ const TX = {
   },
 };
 export const chalText = (lang: string) => TX[lang === 'en' ? 'en' : 'da'];
-export const CHAL_STARS: Record<ChalId, string> = { bro: 'Udfordring: den billigste bro', sten: 'Udfordring: den tunge kampesten', strom: 'Udfordring: strøm til dobbelt så mange lamper', flaade: 'Udfordring: flåden med den tunge last', fisk: 'Udfordring: fisk i 10 år' };
+export const CHAL_STARS: Record<ChalId, string> = { bro: 'Udfordring: den billigste bro', sten: 'Udfordring: den tunge kampesten', strom: 'Udfordring: strøm til dobbelt så mange lamper', flaade: 'Udfordring: flåden med den tunge last', fisk: 'Udfordring: fisk i 10 år', storm: 'Udfordring: vindmåleren i stormen', dyk: 'Udfordring: det dybeste dyk' };
 
 /* ---------- actions: change a control, or test ---------- */
 /** Change one control. Returns false if nothing changed. */
@@ -107,6 +118,7 @@ export function chalSet(S: any, id: ChalId, key: string, val: number): boolean {
   if (id === 'bro' && key === 'brace') { const sp = bridgeSpans(s.pillars || [])[val]; if (!sp) return false; const k = sp.join('-'), b = (s.braces ||= []); const i = b.indexOf(k); if (i >= 0) b.splice(i, 1); else b.push(k); return true; }
   if (id === 'sten' && key === 'p') { s.p = Math.max(1, Math.min(9, val)); return true; }
   const lim: Record<string, [number, number]> = { s: [0, POWER_MAX.s], w: [0, POWER_MAX.w], b: [0, POWER_MAX.b], pumice: [0, MAX_PUMICE], c: [0, 999] };
+  if (id === 'dyk' && key === 'c') { s.c = Math.max(0, Math.min(100, (s.c || 0) + val)); return true; }
   if (key in lim) { (s as any)[key] = Math.max(lim[key][0], Math.min(lim[key][1], ((s as any)[key] || 0) + val)); return true; }
   return false;
 }
@@ -128,6 +140,9 @@ export function chalTest(S: any, id: ChalId, lang = 'da'): boolean {
   } else if (id === 'flaade') {
     const cap = raftCapacity(raftLogs(g), s.pumice || 0, G(g).raft.cap), best = raftBest(g);
     ok = cap >= raftLoad(g) && (s.pumice || 0) <= best; s.msg = cap < raftLoad(g) ? t.sink : ok ? t.right : t.flaadeMany(s.pumice || 0);
+  } else if (id === 'storm' || id === 'dyk') {
+    const c = s.c || 0, want = id === 'storm' ? stormTurns(g) : diveDepth(g); ok = c === want;
+    s.msg = ok ? t.right : c < want ? (id === 'storm' ? t.stormFew : t.dykFew) : (id === 'storm' ? t.stormMany : t.dykMany);
   } else if (id === 'fisk') {
     const c = s.c || 0, best = fishBest(g); ok = c === best;
     s.msg = ok ? t.right : fishOk(g, c) ? t.fiskFew : t.fiskMany;
@@ -219,6 +234,11 @@ export function chalHtml(S: any, id: ChalId, lang: string): string {
     intro = t.flaade(raftLoad(g), raftLogs(g)); svg = raftSvg(S);
     const cap = raftCapacity(raftLogs(g), s.pumice || 0, G(g).raft.cap);
     ctl = step('flaade', 'pumice', 1, t.pumice, s.pumice || 0, 0, MAX_PUMICE) + `<div class="calc">${g >= 3 ? `${raftLogs(g)} × ${G(g).raft.cap} + ${s.pumice || 0} × ${PUMICE_KG} = ${cap} kg. ` : ''}${t.cap(cap)}</div>`;
+  } else if (id === 'storm' || id === 'dyk') {
+    const c = s.c || 0, d = stormData(g), big = 10;
+    intro = id === 'storm' ? t.storm(d.speed, d.m) : t.dyk(lang === 'en' ? String(diveMax(g)) : String(diveMax(g)).replace('.', ','));
+    svg = '';
+    ctl = `<div class="row chstep"><span>${id === 'storm' ? t.turns : t.metres}:</span><button class="sm" data-act="chset" data-id="${id}" data-k="c" data-v="${-big}" ${c <= 0 ? 'disabled' : ''}>−${big}</button><button class="sm" data-act="chset" data-id="${id}" data-k="c" data-v="${id === 'dyk' ? -5 : -1}" ${c <= 0 ? 'disabled' : ''}>−${id === 'dyk' ? 5 : 1}</button><b class="cnt">${c}</b><button class="sm" data-act="chset" data-id="${id}" data-k="c" data-v="${id === 'dyk' ? 5 : 1}">+${id === 'dyk' ? 5 : 1}</button><button class="sm" data-act="chset" data-id="${id}" data-k="c" data-v="${big}">+${big}</button></div>`;
   } else {
     intro = t.fisk(G(g).fish.start); svg = fishSvg(S, lang);
     const c = s.c || 0, big = Math.max(5, Math.round(fishBest(g) / 3 / 5) * 5);

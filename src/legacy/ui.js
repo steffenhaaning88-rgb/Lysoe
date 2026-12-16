@@ -124,9 +124,11 @@ if(SB.STORYBOOK){document.body.classList.add('sb');SB.installPuzzleStyle();
 installFreeBuild({BUILDS,KINDS,HOOKS,S:()=>S,at,addEnt,say:(w,t)=>say(w,t),aTxt,isNight:()=>S.dayT>DUSK-20,tNow:()=>tNow});
 // v2: better tools and island events – storm, supply boat, whale (src/content/islandlife.ts)
 const LIFE=installIslandLife({S:()=>S,ACT,HOOKS,openModal,modal:()=>modal,say:(w,t)=>say(w,t),sfx,stars,unlock,CON,at,tNow:()=>tNow,isOpen,camp:{x:28,y:41},save});
+// v2: chapters 6 and 7 – the storm and the reef (src/content/chapters67.ts)
+const CH67=installChapters67({S:()=>S,MIS,CON,CHAP,KINDS,ACT,openModal,closeModal,say:(w,t)=>say(w,t),sfx,stars,unlock,checkMission,skill,E,addEnt,at,label,buildable:(x,y)=>buildable(x,y),moveNpc,camp:CAMP,tNow:()=>tNow});
 $('#icTool').innerHTML='<svg viewBox="0 0 48 48" width="24" height="24" aria-hidden="true"><path d="M30 6l4 2-16 36-4-2z" fill="#9b6a3c" stroke="#1f2a2e" stroke-width="3"/><path d="M24 10c6-6 16-4 18 4-6 0-11 2-14 6z" fill="#b8c2cc" stroke="#1f2a2e" stroke-width="3"/></svg>';
 if(!terrainGL.ready)buildTerrain();showStart();requestAnimationFrame(loop);
-window.__lyso={get S(){return S},walkable,bfs,ter,T,W,H,BX,BY,isEast,buildable,ACT,tap,G,sleep,interact,entityAt,E,addEnt,setPos:(x,y)=>{S.px=x;S.py=y;},tideVal,reg,MIS,CON,checkMission,get DOCK(){return DOCK},get BAL(){return BAL},get TARGETS(){return typeof TARGETS!=="undefined"?TARGETS:null}};
+window.__lyso={ch67:CH67,get S(){return S},walkable,bfs,ter,T,W,H,BX,BY,isEast,buildable,ACT,tap,G,sleep,interact,entityAt,E,addEnt,setPos:(x,y)=>{S.px=x;S.py=y;},tideVal,reg,MIS,CON,checkMission,get DOCK(){return DOCK},get BAL(){return BAL},get TARGETS(){return typeof TARGETS!=="undefined"?TARGETS:null}};
 
 /* bundlinjens højde styrer, hvor Pip og opgaven står på smalle skærme */
 if(window.ResizeObserver){const hb=()=>{const h=Math.max($('#bl').offsetHeight,$('#br').offsetHeight);document.documentElement.style.setProperty('--hudb',h+'px');};

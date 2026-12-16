@@ -5,7 +5,7 @@
  * For Danish and English it:
  *  - starts a new island and plays the first mission for real (walk, chop 3 trees),
  *  - sleeps through a night,
- *  - for every one of the 22 missions: opens its puzzle or build menu (screenshot saved),
+ *  - for every one of the 31 missions: opens its puzzle or build menu (screenshot saved),
  *    builds what the chapter needs with the real build code, then marks the mission solved
  *    so the real reward / chapter-unlock code runs,
  *  - saves, reloads the page and continues the island,
@@ -35,6 +35,8 @@ const OPENERS = {
   hutplan: 'openBuild()', bridge: 'openBridge()', fold: 'openBuild()',
   lever: 'openLever()', garden: "E('greenhouse')?openGarden(E('greenhouse')):openBuild()", rain: 'openRain()', soup: 'openRecipe()',
   circuit: 'openCircuit()', power: "E('battery')?openPower():openBuild()", robot: 'openRobot()',
+  baro: 'KINDS.wstation.use()', vind: 'KINDS.wstation.use()', former: 'KINDS.stormpost.use()', lyn: 'KINDS.stormpost.use()',
+  tryk: 'KINDS.dock.use()', luft: 'KINDS.dock.use()', rev: 'KINDS.dock.use()', farver: 'KINDS.dock.use()', kort: 'KINDS.dock.use()',
   temps: 'openTemps()', insul: "E('phut')?openInsul(E('phut')):openBuild()", raft: 'openRaft()',
   food: 'openFood()', fish: 'openFish()', balloon: 'openBalloon()', height: 'openHeight()',
 };
@@ -42,7 +44,9 @@ const OPENERS = {
  * Solving puzzles for real through their own code (Danish pass): each returns true when the
  * puzzle accepted the answer. Uses the grade's numbers, so it also checks the rules are wired up.
  */
+const SOLVE67 = `(()=>{for(const st of __lyso.ch67.solveSteps(MIS[S.mission].id)){const sel='#modal [data-act="'+st.act+'"]'+Object.entries(st).filter(([k])=>k!=='act').map(([k,v])=>'[data-'+k+'="'+v+'"]').join('');const b=document.querySelector(sel);if(!b)return 'missing '+sel;b.dispatchEvent(new MouseEvent('click',{bubbles:true}));}return true;})()`;
 const SOLVERS = {
+  ...Object.fromEntries(['baro','vind','former','lyn','tryk','luft','rev','farver','kort'].map((id)=>[id,SOLVE67])),
   bridge: `(()=>{const B=BR();B.pillars=[1,2,3,4,5];B.braces=R.bridgeSpans(B.pillars).map(([a,b])=>a+'-'+b);bridgeTest();return new Promise(r=>setTimeout(()=>{const p=bridgeUI.phase;if(p==='ok')bridgeBuild();r(p);},9000));})()`,
   lever: `(()=>{lev.p=1;levGo();return lev.phase==='lift'||lev.phase==='done';})()`,
   garden: `(()=>{gar.trays[0]=[0,1,1];gardenGo();return !!gar.e.grown;})()`,
@@ -225,10 +229,10 @@ async function run(lang) {
   }
   console.log(`  ✓ answered ${whyAnswered.length} "why?" questions: ${whyAnswered.join(', ')}`);
   if (whyAnswered.some((r) => !r.endsWith('true'))) fail(lang, `a "why?" answer was not accepted: ${whyAnswered}`);
-  const end = await ev('JSON.stringify({m:S.mission,ch:S.chDone,open:S.open,pages:Object.keys(S.concepts).length})');
+  const end = await ev('JSON.stringify({m:S.mission,ch:S.chDone,open:S.open,pages:Object.keys(S.concepts).length,missing:CON.filter(c=>!S.concepts[c.id]).map(c=>c.id)})');
   console.log(`  end state: ${end}`);
   const e = JSON.parse(end);
-  if (e.m !== total || e.ch.length !== 5) fail(lang, `did not finish all chapters: ${end}`);
+  if (e.m !== total || e.ch.length !== 7) fail(lang, `did not finish all chapters: ${end}`);
 
   // journal + parents page
   await ev('openBook()'); await settle(300); await page.screenshot({ path: `${OUT}/${lang}-journal.png` });

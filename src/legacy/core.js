@@ -127,7 +127,7 @@ let enWords=null,daWords=null;const words=t=>t.toLowerCase().match(/[a-zæøå]+
 function looksEnglish(s){if(!enWords){enWords=new Set();daWords=new Set();for(const k in EN){words(k).forEach(w=>daWords.add(w));words(EN[k]).forEach(w=>enWords.add(w));}}
  let e=0,d=0;for(const w of words(s)){if(enWords.has(w)&&!daWords.has(w))e++;if(daWords.has(w)&&!enWords.has(w))d++;}return e>d;}
 function trMiss(s){if(/[a-zæøå]{2}/i.test(s)&&!missEN.has(s)&&!looksEnglish(s)){missEN.add(s);if(import.meta.env.DEV)console.warn('Missing English:',s);}return s;}
-function tr(s){if(!S||S.lang!=='en'||typeof s!=='string')return s;const d=EN[s];if(d!==undefined)return d;const nums=s.match(NUMRE);if(!nums)return trMiss(s);const t=EN[s.replace(NUMRE,'#')];if(t===undefined)return trMiss(s);let i=0;return t.replace(/#/g,()=>nums[i++]);}
+function tr(s){if(!S||S.lang!=='en'||typeof s!=='string')return s;if(TRD.has(s))return s;const d=EN[s];if(d!==undefined)return d;const nums=s.match(NUMRE);if(!nums)return trMiss(s);const t=EN[s.replace(NUMRE,'#')];if(t===undefined)return trMiss(s);let i=0;return t.replace(/#/g,()=>nums[i++]);}
 
 /* ---------- beskeder ---------- */
 let queue=[],cur=null,pipTimer=0;

@@ -6,6 +6,7 @@ import * as SB from '../render/storybook.ts';
 import { toolsHtml, toolsOpen, upgrade, toolText, type ToolId } from './tools.ts';
 import { startEvent, activeEvent, seaSpot, evText, boatHtml, trade, offers, eventsOpen } from './events.ts';
 import { DUSK } from '../engine/time.ts';
+import { done as D } from '../i18n/done.ts';
 import { chalListHtml, chalHtml, chalSet, chalTest, anyChalOpen, chalText, CHAL_STARS, type ChalId } from './challenges.ts';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -24,6 +25,7 @@ const WHALE_PAGE = {
 
 export function installIslandLife(api: LifeApi): { stormK: () => number } {
   const S = api.S, L = () => (S()?.lang === 'en' ? 'en' : 'da');
+  const say0 = api.say; api = { ...api, say: (w: string, x: string) => say0(w, D(x)) };
 
   /* ---------- tools ---------- */
   const btn = document.getElementById('toolsBtn');
@@ -52,14 +54,14 @@ export function installIslandLife(api: LifeApi): { stormK: () => number } {
   });
 
   /* ---------- the whale's page in the field journal ---------- */
-  api.CON.push({ ch: 1, id: 'hval', t: 'Hvalen', txt: () => WHALE_PAGE[L()].txt,
+  api.CON.push({ ch: 1, id: 'hval', get t() { return D(WHALE_PAGE[L()].t); }, txt: () => WHALE_PAGE[L()].txt,
     svg: '<path d="M30 70c20-30 110-34 140-8-10 4-14 10-12 18-30 14-100 14-128-10z" fill="#3d5568" stroke="#1f2a2e" stroke-width="3"/><circle cx="52" cy="62" r="3" fill="#1f2a2e"/><path d="M60 46c-2-14-8-22-16-26M60 46c2-14 8-22 16-26M60 46v-30" stroke="#6aaed6" stroke-width="3" fill="none"/><path d="M10 92q20-8 40 0t40 0 40 0 40 0" stroke="#2f7fb0" stroke-width="3" fill="none"/>' });
 
   /* ---------- events start in the morning ---------- */
   api.HOOKS.morning.push(() => {
     const s = S(), ev = startEvent(s, s.day), t = evText(L());
     if (!ev) return '';
-    return ev.id === 'storm' ? t.stormWarn : ev.id === 'boat' ? t.boatHello : t.whaleHello;
+    return D(ev.id === 'storm' ? t.stormWarn : ev.id === 'boat' ? t.boatHello : t.whaleHello);
   });
 
   let boatSpot: ReturnType<typeof seaSpot> | undefined, whaleSpot: ReturnType<typeof seaSpot> | undefined;

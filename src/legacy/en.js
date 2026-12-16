@@ -188,4 +188,5 @@ Object.assign(EN,{
 "Værktøj":"Tools","Hvalen":"The whale","Så en hval":"Saw a whale","Handlede med båden":"Traded with the boat","Klar til stormen":"Ready for the storm","Det bedste værktøj":"The best tools",
 "Udfordring: den billigste bro":"Challenge: the cheapest bridge","Udfordring: den tunge kampesten":"Challenge: the heavy boulder","Udfordring: strøm til dobbelt så mange lamper":"Challenge: power for twice as many lamps","Udfordring: flåden med den tunge last":"Challenge: the raft with the heavy load","Udfordring: fisk i 10 år":"Challenge: fish for 10 years",
 "Kassen":"The box","Venstre":"Left","Midten":"Middle","Højre":"Right","Flåden vippede rundt! Kassen står helt ude i siden. Flyt den ind på midten – eller giv flåden mere opdrift.":"The raft tipped over! The box is right at the edge. Move it to the middle – or give the raft more buoyancy.",
+"Udfordring: vindmåleren i stormen":"Challenge: the anemometer in the storm","Udfordring: det dybeste dyk":"Challenge: the deepest dive",
 });

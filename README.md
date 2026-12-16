@@ -33,7 +33,7 @@ Nyt indtil nu:
 - Vite + TypeScript + PixiJS. Øen tegnes på grafikkortet med bløde, naturlige overgange, levende hav og åer, og tidevandet ses nu glide ind og ud over stranden.
 - Gemte spil har versionsnummer og opgraderes automatisk, så en opdatering aldrig sletter en ø. Kun ændringer i forhold til den friske ø gemmes.
 - Tjek af oversættelser: alle danske tekster skal have en engelsk udgave.
-- Automatisk test: øen er identisk med v1, gem/hent virker, og en browser spiller alle 22 opgaver igennem på dansk og engelsk.
+- Automatisk test: øen er identisk med v1, gem/hent virker, og en browser spiller alle 31 opgaver igennem på dansk og engelsk.
 
 ### Kommandoer
 

@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { CHAL_IDS, bridgeBest, bridgeLoad, leverAnswers, leverStone, powerBest, powerNeed, raftBest, raftLoad, raftLogs, fishBest, fishOk, chalSet, chalTest, chalHtml, chalListHtml, chalOpen, anyChalOpen } from '../src/content/challenges.ts';
+import { CHAL_IDS, bridgeBest, bridgeLoad, leverAnswers, leverStone, powerBest, powerNeed, raftBest, raftLoad, raftLogs, fishBest, fishOk, stormTurns, diveDepth, chalSet, chalTest, chalHtml, chalListHtml, chalOpen, anyChalOpen } from '../src/content/challenges.ts';
 import { MAX_PUMICE } from '../src/puzzles/rules.ts';
 import { GRADES } from '../src/content/grades.ts';
 
-const state = (grade: number, chDone = [1, 2, 3, 4, 5]) => ({ grade, lang: 'da', chDone }) as any;
+const state = (grade: number, chDone = [1, 2, 3, 4, 5, 6, 7]) => ({ grade, lang: 'da', chDone }) as any;
 
 describe('challenges', () => {
   for (const g of [2, 3, 4, 5]) {
@@ -33,6 +33,8 @@ describe('challenges', () => {
       chalSet(S, 'sten', 'p', leverAnswers(g)[0]); expect(chalTest(S, 'sten')).toBe(true);
       chalSet(S, 'flaade', 'pumice', raftBest(g)); expect(chalTest(S, 'flaade')).toBe(true);
       chalSet(S, 'fisk', 'c', fishBest(g)); expect(chalTest(S, 'fisk')).toBe(true);
+      chalSet(S, 'storm', 'c', stormTurns(g)); expect(chalTest(S, 'storm')).toBe(true);
+      chalSet(S, 'dyk', 'c', diveDepth(g)); expect(chalTest(S, 'dyk')).toBe(true);
       // power: find the best mix through the controls
       let solved = false;
       for (let s = 0; s <= 10 && !solved; s++) for (let w = 0; w <= 6 && !solved; w++) for (let bb = 0; bb <= 8 && !solved; bb++) {
@@ -57,6 +59,6 @@ describe('challenges', () => {
     const S = state(3, [1, 2]);
     expect(chalOpen(S, 'bro')).toBe(true); expect(chalOpen(S, 'strom')).toBe(false);
     expect(chalListHtml(S, 'en')).toContain('Opens when chapter 3 is done');
-    for (const id of CHAL_IDS) for (const l of ['da', 'en']) expect(chalHtml(state(3), id, l)).toContain('<svg');
+    for (const id of CHAL_IDS) for (const l of ['da', 'en']) expect(chalHtml(state(3), id, l)).toContain(['storm', 'dyk'].includes(id) ? 'data-act="chtest"' : '<svg');
   });
 });
