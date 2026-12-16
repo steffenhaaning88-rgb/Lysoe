@@ -102,21 +102,21 @@ function tool(c: Ctx, kind: 'axe' | 'pick') {
 }
 function personBody(c: Ctx, col: string, hat: string, face: number, walk: number, bob: number, extra: string | undefined, pose: Pose) {
   const hair = HAIR[col] ??= ['#5b3a24', '#2e2622', '#a8642a', '#e0b45a'][Object.keys(HAIR).length % 4];
-  const t = pose.t, k = pose.k;
-  let l = Math.sin(walk) * 4, b = bob;
+  const t = pose.t, k = pose.k, calm = typeof document !== 'undefined' && document.body.classList.contains('calm');
+  let l = Math.sin(walk) * 4, b = calm ? 0 : bob;
   // arm angles (0 = hanging down; the arm on the side the figure faces is the "front" arm)
   let aL = Math.sin(walk) * 0.45, aR = -Math.sin(walk) * 0.45, toolKind: 'axe' | 'pick' | null = null, eyesClosed = false;
   const front = face > 0 ? 'R' : 'L', sgn = face > 0 ? 1 : -1;
-  if (k === 'idle') { b += Math.sin(t * 2) * 0.4; eyesClosed = (t % 3.7) < 0.13; }
+  if (k === 'idle') { if (!calm) b += Math.sin(t * 2) * 0.4; eyesClosed = (t % 3.7) < 0.13; }
   if (k === 'chop' || k === 'mine') {
     const th = -2.6 + 2.0 * ease(Math.min(1, (pose.p ?? 0) * 1.15));
     if (front === 'R') aR = th; else aL = -th;
     toolKind = k === 'chop' ? 'axe' : 'pick'; l = 0;
   }
   if (k === 'pick') { const th = -0.9 + 0.3 * Math.sin((pose.p ?? 0) * Math.PI * 4); if (front === 'R') aR = th; else aL = -th; b += 1.5; l = 0; }
-  if (k === 'cheer') { aL = 2.6 + Math.sin(t * 14) * 0.2; aR = -2.6 - Math.sin(t * 14) * 0.2; b -= Math.abs(Math.sin(t * 8)) * 5; l = 0; }
+  if (k === 'cheer') { aL = 2.6 + (calm ? 0 : Math.sin(t * 14) * 0.2); aR = -aL; if (!calm) b -= Math.abs(Math.sin(t * 8)) * 5; l = 0; }
   let jitter = 0;
-  if (k === 'shiver') { jitter = Math.sin(t * 45) * 0.6; aL = -1.1; aR = 1.1; l = 0; }
+  if (k === 'shiver') { jitter = calm ? 0 : Math.sin(t * 45) * 0.6; aL = -1.1; aR = 1.1; l = 0; }
   c.save(); c.translate(jitter, 0);
   shadow(c, 24 - jitter, 44, 11, 3.5);
   for (const [x, d] of [[19, l], [29, -l]] as const) {
@@ -177,7 +177,7 @@ export function pip(c: Ctx, glow: boolean, t: number) {
   c.save(); c.translate(24, 30); c.scale(1.2, 1.2); c.translate(-24, -30); pipBody(c, glow, t); c.restore();
 }
 function pipBody(c: Ctx, glow: boolean, t: number) {
-  const b = Math.sin(t * 3) * 3;
+  const b = typeof document !== 'undefined' && document.body.classList.contains('calm') ? 0 : Math.sin(t * 3) * 3;
   shadow(c, 24, 44, 7, 2.5);
   if (glow) { const g = c.createRadialGradient(24, 14 + b, 2, 24, 14 + b, 26); g.addColorStop(0, 'rgba(255,230,150,.6)'); g.addColorStop(1, 'rgba(255,230,150,0)'); c.fillStyle = g; c.beginPath(); c.arc(24, 14 + b, 26, 0, 7); c.fill(); }
   for (const x of [8, 40]) {

@@ -26,6 +26,7 @@ const ACT={
  setg:b=>{S.grade=+b.dataset.g;lastMis='';openSettings();save();},
  setlang:b=>{S.lang=b.dataset.l;lastMis='';lastInv='';applyLang();openSettings();save();},
  togtts:()=>{S.tts=!S.tts;openSettings();save();},togsnd:()=>{S.sound=!S.sound;openSettings();save();},togmusic:()=>{S.music=S.music===false;openSettings();save();},
+ a11y:b=>{A11Y=a11yClick(A11Y,b.dataset.k,b.dataset.v);if(modal==='settings')openSettings();else renderStart();},
  voicehelp:()=>{pickVoice();openModal('voice',voiceHelpHtml(S.lang,undefined,voice?voice.name:undefined));},
  tomenu:()=>{save();closeModal();showStart();},
  parents:()=>openParents(),
@@ -40,6 +41,7 @@ function openSettings(){
  <p class="small">${tr('Tal, hjælp og opgaver følger klassetrinnet. Du kan skifte når som helst.')}</p>
  <label class="f">${tr('Sprog')}</label><div class="seg"><button data-act="setlang" data-l="da" class="${S.lang==='da'?'on':''}">Dansk</button><button data-act="setlang" data-l="en" class="${S.lang==='en'?'on':''}">English</button></div>
  <div class="tog"><button class="sm" data-act="togtts">${tr(S.tts?'Slå oplæsning fra':'Slå oplæsning til')}</button><button class="sm" data-act="togsnd">${tr(S.sound?'Slå lyd fra':'Slå lyd til')}</button><button class="sm" data-act="togmusic">${tr(S.music!==false?'Slå musik fra':'Slå musik til')}</button></div>
+ ${a11yHtml(A11Y,S.lang)}
  <p class="small">${tr('Oplæsning bruger kun en stemme, der er installeret på enheden.')} <button class="sm" data-act="voicehelp">${tr('Hjælp til oplæsning')}</button></p>
  <h3>${tr('Sådan spiller du')}</h3><p>${tr('Tryk på jorden for at gå, og tryk på ting for at bruge dem. På en computer kan du også gå med piletasterne og bruge ting med mellemrum. Spørg Pip, hvis du sidder fast.')}</p>
  <h3>${tr('Om spillet')}</h3><p class="small">${tr('Lysø er et gratis spil til 2.–5. klasse, bygget på udkastene til de nye fagplaner i matematik og natur/teknologi. Ingen reklamer, ingen konti, ingen sporing. Spillet gemmer kun på denne enhed og sender ingen data.')}</p>
@@ -59,6 +61,7 @@ function openParents(){
  <div class="acts"><button class="pri" data-act="close">${tr('Luk')}</button></div>`);
 }
 /* ---------- start ---------- */
+let A11Y=loadA11y();applyA11y(A11Y); // v2: accessibility settings per device (src/ui/a11y.ts)
 let selGrade=3,selColor=COLORS[0],selLang='da';
 function showStart(){demo=true;S=newState({grade:3});S.open=[1,2,3,4,5];placeNpcs();reindex();initGoats();buildFog(S.open);build=null;renderBuild();queue=[];cur=null;$('#pip').hidden=true;showHud(false);$('#start').hidden=false;renderStart();}
 let langPicked=false;
@@ -66,7 +69,8 @@ function renderStart(){
  const slots=listSlots(),sv=slots.length?loadSave(slots[0].slot):null;if(sv&&sv.lang&&!langPicked)selLang=sv.lang;S.lang=selLang;[...$('#langs').children].forEach(x=>x.classList.toggle('on',x.dataset.l===selLang));applyLang();$('#nm').placeholder=tr('Fx Feltforsker');$('#contBox').innerHTML=(slots.length?`<label class="f">${tr(slots.length>1?'Øerne på denne enhed':'Din ø')}</label>`+slots.map(s=>`<button class="pri" data-act="cont" data-slot="${s.slot}" style="width:100%;margin-bottom:6px">${tr('Fortsæt')}${s.name?': '+esc(s.name):''} (${gradeLbl(s.grade)}, ${tr('dag')} ${s.day})</button>`).join('')+`<p class="small" style="text-align:center">${tr('eller start en ny ø herunder')}</p>`:'')+`<p style="text-align:center;margin:0 0 4px"><button class="sm" data-act="importfile">${tr('Hent en ø fra en fil')}</button></p>`;
  $('#grades').innerHTML=[2,3,4,5].map(g=>`<button data-g="${g}" class="${selGrade===g?'on':''}">${gradeLbl(g)}</button>`).join('');
  $('#colors').innerHTML=COLORS.map(c=>`<button class="sw ${selColor===c?'on':''}" data-c="${c}" style="background:${c}" aria-label="Farve"></button>`).join('');
- $('#ttsChk').checked=selGrade===2;}
+ $('#ttsChk').checked=selGrade===2;
+ const ab=$('#a11yStart');if(ab)ab.innerHTML=a11yHtml(A11Y,selLang,false);}
 $('#grades').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selGrade=+b.dataset.g;$('#ttsChk').checked=selGrade===2;[...$('#grades').children].forEach(x=>x.classList.toggle('on',x===b));});
 $('#colors').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selColor=b.dataset.c;[...$('#colors').children].forEach(x=>x.classList.toggle('on',x===b));});
 $('#langs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;selLang=b.dataset.l;langPicked=true;renderStart();});
@@ -81,8 +85,9 @@ function startGame(s,fresh){
 let last=performance.now();
 // v2: fixed 1/60 s game steps that follow real time (src/engine/loop.ts) – slow devices no longer slow the game down
 const music=new Music(); // v2: music composed by the game (src/audio)
+const ambience=new Ambience();let ambT=1,ambMix=null; // v2: waves, wind, lava, birds, campfire
 const clock=new FixedClock(),quality=new QualityGovernor(()=>{maxDpr=1;resize();terrainGL.setResolution(1);});
-function loop(ts){const real=Math.max(0,(ts-last)/1000);last=ts;frameDt=Math.min(1,real);if(S){clock.advance(real,update);quality.sample(clock.frameTime,frameDt);render();music.update(demo?1:reg[I(clamp(Math.floor(S.px),0,W-1),clamp(Math.floor(S.py),0,H-1))],!demo&&S.dayT>=DUSK,!!S.sound&&S.music!==false);if(!demo){hudT+=frameDt;if(hudT>.15){hudT=0;hud();}}}requestAnimationFrame(loop);}
+function loop(ts){const real=Math.max(0,(ts-last)/1000);last=ts;frameDt=Math.min(1,real);if(S){clock.advance(real,update);quality.sample(clock.frameTime,frameDt);render();music.update(demo?1:reg[I(clamp(Math.floor(S.px),0,W-1),clamp(Math.floor(S.py),0,H-1))],!demo&&S.dayT>=DUSK,!!S.sound&&S.music!==false);ambT+=frameDt;if(ambT>.25){ambT=0;const f=demo?null:E('fire');ambMix=demo?ambienceMix(30,48):ambienceMix(S.px,S.py,{night:S.dayT>=DUSK-20,fireDist:f?Math.hypot(f.x+.5-S.px,f.y+.5-S.py):undefined});}ambience.update(ambMix,!!S.sound);if(!demo){hudT+=frameDt;if(hudT>.15){hudT=0;hud();}}}requestAnimationFrame(loop);}
 // v2: the storybook look (src/render/storybook.ts) – default; ?style=classic shows the v1 drawings
 if(SB.STORYBOOK){document.body.classList.add('sb');SB.installPuzzleStyle();
  drawPerson=SB.person;drawPip=SB.pip;drawGoat=SB.goat;treeSprite=SB.tree;rockSprite=SB.rock;bushSprite=SB.bush;stumpSprite=SB.stump;drawBalloon=SB.balloon;

@@ -129,11 +129,14 @@ async function run(lang) {
     const m0 = await ev('JSON.stringify(music.status)');
     await ev('S.open=[1,2,3,4,5];buildFog(S.open);S.px=56;S.py=20;'); await settle(5000);
     const lava = JSON.parse(await ev('JSON.stringify(music.status)'));
-    await ev('S.px=CAMP.x+.5;S.py=CAMP.y+.5;S.open=[1];buildFog(S.open);'); await settle(300);
     const st = JSON.parse(m0);
     if (st.state !== 'running' || st.theme !== 'beach' || !(st.bar > 0)) fail(lang, `music is not playing on the beach: ${m0}`);
     else if (lava.theme !== 'lava' || !(lava.bar > 0)) fail(lang, `music did not change on the lava field: ${JSON.stringify(lava)}`);
     else console.log(`  ✓ music plays (beach → lava, ${lava.bar} bars composed)`);
+    const amb = JSON.parse(await ev('JSON.stringify(ambience.status)'));
+    if (amb.state !== 'running' || !(amb.mix.lava > 0)) fail(lang, `ambient sound is not following the lava field: ${JSON.stringify(amb)}`);
+    else console.log(`  ✓ ambient sound plays (lava ${amb.mix.lava.toFixed(2)}, wind ${amb.mix.wind.toFixed(2)})`);
+    await ev('S.px=CAMP.x+.5;S.py=CAMP.y+.5;S.open=[1];buildFog(S.open);'); await settle(300);
     await ev("openSettings()"); await settle(200);
     await page.click('[data-act=voicehelp]'); await settle(200);
     if (await ev('modal') !== 'voice') fail(lang, 'voice help did not open from the menu');
@@ -260,6 +263,28 @@ async function classicSmoke() {
   await page.close();
 }
 
+async function a11yCheck() {
+  console.log('\n▶ Accessibility settings');
+  for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    const ctx = await browser.newContext({ viewport: vp });
+    const page = await ctx.newPage();
+    const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+    await page.goto(URL); await page.waitForTimeout(1000);
+    await page.click('#start summary');
+    await page.click('#a11yStart [data-k=text][data-v="2"]'); await page.click('#a11yStart [data-k=contrast]'); await page.click('#a11yStart [data-k=easyFont]');
+    await page.screenshot({ path: `${OUT}/a11y-start-${vp.width}.png` });
+    await page.click('[data-act=newgame]'); await page.waitForTimeout(800);
+    await page.evaluate(() => window.__lysoEval('queue=[];nextSay();openSettings()')); await page.waitForTimeout(300);
+    await page.screenshot({ path: `${OUT}/a11y-menu-${vp.width}.png` });
+    await page.reload(); await page.waitForTimeout(1000);
+    const cls = await page.evaluate(() => document.body.className);
+    if (!/txt-xl/.test(cls) || !/hc/.test(cls) || !/easyfont/.test(cls)) fail('a11y', `settings not remembered after reload (${cls})`);
+    for (const e of errors) fail('a11y', `JS error: ${e.split('\n')[0]}`);
+    if (/txt-xl/.test(cls) && !errors.length) console.log(`  ✓ large text, high contrast and easier font work and are remembered (${vp.width}px)`);
+    await ctx.close();
+  }
+}
+
 async function slotsCheck() {
   console.log('\n▶ Several islands and island files');
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 760 }, acceptDownloads: true });
@@ -317,6 +342,7 @@ try {
   // E2E_ONLY=extras skips the two long play-throughs (for quick checks while developing)
   if (process.env.E2E_ONLY !== 'extras') { await run('da'); await run('en'); }
   await classicSmoke();
+  await a11yCheck();
   await slotsCheck();
   await offlineCheck();
 } finally {
