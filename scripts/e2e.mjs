@@ -1,0 +1,166 @@
+#!/usr/bin/env node
+/**
+ * Automated play-through of Lysø in a real browser.
+ *
+ * For Danish and English it:
+ *  - starts a new island and plays the first mission for real (walk, chop 3 trees),
+ *  - sleeps through a night,
+ *  - for every one of the 22 missions: opens its puzzle or build menu (screenshot saved),
+ *    builds what the chapter needs with the real build code, then marks the mission solved
+ *    so the real reward / chapter-unlock code runs,
+ *  - saves, reloads the page and continues the island,
+ *  - fails on any JavaScript error, and (English pass) on any Danish text shown untranslated.
+ *
+ *   npm run e2e                      (builds a debug build first)
+ *   CHROME_PATH=/usr/bin/google-chrome npm run e2e
+ */
+import { build, preview } from 'vite';
+import { chromium } from 'playwright';
+import { mkdirSync } from 'node:fs';
+
+const OUT = 'e2e-shots';
+mkdirSync(OUT, { recursive: true });
+process.env.LYSOE_DEBUG = '1';
+await build({ logLevel: 'warn', build: { outDir: 'dist-e2e', emptyOutDir: true } });
+const server = await preview({ preview: { port: 4174, strictPort: true }, build: { outDir: 'dist-e2e' }, logLevel: 'warn' });
+const URL = 'http://localhost:4174/';
+
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || undefined,
+  args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+});
+
+/** Which puzzle each mission opens (what a child would tap). */
+const OPENERS = {
+  hutplan: 'openBuild()', hutbuild: "deliver(E('hut'))", bridge: 'openBridge()', fold: 'openBuild()',
+  lever: 'openLever()', garden: "E('greenhouse')?openGarden(E('greenhouse')):openBuild()", rain: 'openRain()', soup: 'openRecipe()',
+  circuit: 'openCircuit()', power: "E('battery')?openPower():openBuild()", robot: 'openRobot()',
+  temps: 'openTemps()', insul: "E('phut')?openInsul(E('phut')):openBuild()", raft: 'openRaft()',
+  food: 'openFood()', fish: 'openFish()', balloon: 'openBalloon()', height: 'openHeight()',
+};
+/** Things a mission needs built before later missions make sense (done with the real build code). */
+const BUILD_FOR = { hutplan: ['hut'], fold: ['fold'], garden: ['greenhouse'], power: ['solar', 'solar', 'wind', 'battery'] };
+/** Where the chapter says to build it. */
+const BUILD_NEAR = { greenhouse: 'SPRING' };
+
+const failures = [];
+const fail = (lang, msg) => { failures.push(`[${lang}] ${msg}`); console.log(`  ✗ ${msg}`); };
+
+async function run(lang) {
+  console.log(`\n▶ ${lang === 'da' ? 'Dansk' : 'English'}`);
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => { if (m.type() === 'error' && !/GL Driver|favicon/.test(m.text())) errors.push(m.text()); });
+  const ev = (code) => page.evaluate((c) => window.__lysoEval(c), code);
+  const settle = (ms = 300) => page.waitForTimeout(ms);
+
+  await page.goto(URL);
+  await settle(1500);
+  if (lang === 'en') await page.click('#langs [data-l=en]');
+  await page.click('[data-act=newgame]');
+  await settle(800);
+  console.log(`  renderer: ${await ev("terrainGL.ready?'WebGL terrain':'canvas fallback'")}`);
+
+  // --- mission 1 for real: walk to trees and chop three ---
+  for (let n = 0; n < 3; n++) {
+    const ok = await ev(`(()=>{const d=o=>Math.hypot(o.x-S.px,o.y-S.py);const t=S.objs.filter(o=>o.k==='tree'&&o.st===0&&isOpen(o.x,o.y)).sort((a,b)=>d(a)-d(b))[0];
+      if(!t)return false;tap(t.x,t.y);return true;})()`);
+    if (!ok) { fail(lang, 'no tree to chop'); break; }
+    await page.waitForFunction(() => window.__lysoEval('!path&&!acting'), null, { timeout: 90000 })
+      .catch(async () => fail(lang, 'walking/chopping timed out: ' + await ev('JSON.stringify({p:path&&path.length,acting:!!acting,modal,pos:[S.px,S.py],cur:cur&&cur.text})')));
+    await settle(150);
+  }
+  const m1 = await ev('S.stats.chopped+"/"+S.mission');
+  if (m1 !== '3/1') fail(lang, `chopping 3 trees should finish mission 1, got chopped/mission = ${m1}`); else console.log('  ✓ chopped 3 trees by walking and tapping');
+
+  // --- a night ---
+  await ev("queue=[];nextSay();S.dayT=280;trySleep()");
+  await settle(300);
+  if (await ev('modal') !== 'night') fail(lang, 'night summary did not open');
+  await page.screenshot({ path: `${OUT}/${lang}-night.png` });
+  await ev('morning()');
+  if (await ev('S.day') !== 2) fail(lang, 'morning did not start day 2'); else console.log('  ✓ slept through night 1');
+
+  // --- every remaining mission ---
+  await ev('S.inv.stamme=99;S.inv.braedt=99;S.inv.sten=99;S.inv.skal=99;S.inv.baer=99;S.inv.maelk=20');
+  const total = await ev('MIS.length');
+  for (let guard = 0; guard < 40; guard++) {
+    const idx = await ev('S.mission');
+    if (idx >= total) break;
+    const id = await ev('MIS[S.mission].id');
+    await ev('if(modal)closeModal();build=null;renderBuild();queue=[];nextSay();');
+    // the mission's intro (runs start() hooks)
+    await ev('checkMission()');
+    await settle(100);
+    // walk the player into the mission's region, as the child would
+    await ev(`(()=>{const m=MIS[S.mission];const n=NPCS.find(n=>n.id===m.who);if(n){S.px=n.x+1;S.py=n.y;}})()`);
+    if (OPENERS[id]) {
+      try {
+        await ev(`if(modal)closeModal();${OPENERS[id]}`);
+        await settle(400);
+        const shown = await ev("modal||(build?'build':'')");
+        if (!shown) fail(lang, `${id}: nothing opened`);
+        await page.screenshot({ path: `${OUT}/${lang}-${String(idx + 1).padStart(2, '0')}-${id}.png` });
+      } catch (e) { fail(lang, `${id}: opening its puzzle threw ${e.message.split('\n')[0]}`); }
+      await ev('if(modal)closeModal();build=null;renderBuild();');
+    }
+    for (const type of BUILD_FOR[id] || []) {
+      if (BUILD_NEAR[type]) await ev(`S.px=${BUILD_NEAR[type]}.x+.5;S.py=${BUILD_NEAR[type]}.y+3.5`);
+      const built = await ev(`(()=>{const B=BUILDS['${type}'];if(!B||!B.avail())return 'not available';
+        const sizes=B.size?[[3,4],[4,4],[4,5],[5,5],[5,6],[6,6],[6,7],[7,7],[3,3],[2,4],[3,5],[4,6],[2,3],[2,2]]:[[B.w||1,B.h||1]];
+        for(let r=1;r<16;r++)for(let a=0;a<24;a++){const x=Math.round(S.px+Math.cos(a/24*6.283)*r),y=Math.round(S.py+Math.sin(a/24*6.283)*r);
+          for(const [w,h] of sizes){const rect={x,y,w,h};const info=B.info(rect,rectInfo(rect,B.snow));if(info.can){build={type:'${type}',rect,drag:null};placeBuild();return 'ok';}}}
+        return 'no valid spot';})()`);
+      if (built !== 'ok') fail(lang, `${id}: building ${type}: ${built}`);
+    }
+    // mark solved → real reward, journal page and chapter unlock code runs
+    await ev('if(modal)closeModal();MIS[S.mission].done=()=>true;checkMission();');
+    await settle(1300);
+    const after = await ev('S.mission');
+    if (after <= idx) fail(lang, `${id}: mission did not advance`);
+    else console.log(`  ✓ ${String(idx + 1).padStart(2)} ${id}${after > idx + 1 ? ' (built → solved for real, next mission solved too)' : ''}`);
+    await ev('if(modal)closeModal();');
+  }
+  const end = await ev('JSON.stringify({m:S.mission,ch:S.chDone,open:S.open,pages:Object.keys(S.concepts).length})');
+  console.log(`  end state: ${end}`);
+  const e = JSON.parse(end);
+  if (e.m !== total || e.ch.length !== 5) fail(lang, `did not finish all chapters: ${end}`);
+
+  // journal + parents page
+  await ev('openBook()'); await settle(300); await page.screenshot({ path: `${OUT}/${lang}-journal.png` });
+  await ev('closeModal();openParents()'); await settle(300); await page.screenshot({ path: `${OUT}/${lang}-parents.png` });
+  await ev('closeModal()');
+
+  // --- save, reload, continue ---
+  const before = await ev('JSON.stringify({d:S.day,m:S.mission,n:S.objs.length,inv:S.inv})');
+  await ev('save()');
+  await page.reload();
+  await settle(1200);
+  const cont = await page.$('[data-act=cont]');
+  if (!cont) fail(lang, 'no "continue" button after reload');
+  else {
+    await cont.click(); await settle(500);
+    const afterLoad = await ev('JSON.stringify({d:S.day,m:S.mission,n:S.objs.length,inv:S.inv})');
+    if (afterLoad !== before) fail(lang, `save/load changed the game: ${before} → ${afterLoad}`); else console.log('  ✓ saved, reloaded and continued with identical state');
+  }
+  await page.screenshot({ path: `${OUT}/${lang}-continued.png` });
+
+  if (lang === 'en') {
+    const miss = await ev('[...missEN]');
+    if (miss.length) fail(lang, `${miss.length} Danish texts shown in English:\n      ` + miss.slice(0, 30).join('\n      '));
+    else console.log('  ✓ no untranslated text seen');
+  }
+  for (const err of errors) fail(lang, `JS error: ${err.split('\n')[0]}`);
+  await page.close();
+}
+
+try {
+  await run('da');
+  await run('en');
+} finally {
+  await browser.close();
+  server.httpServer.close();
+}
+console.log(failures.length ? `\n${failures.length} problem(s).` : '\nAll good.');
+process.exit(failures.length ? 1 : 0);

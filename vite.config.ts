@@ -25,7 +25,7 @@ function legacy(): Plugin {
     load(id) {
       if (id !== '\0' + ID) return null;
       const parts = LEGACY_FILES.map((f) => {
-        const p = resolve(__dirname, 'src/legacy', f + '.js');
+        const p = resolve(import.meta.dirname, 'src/legacy', f + '.js');
         this.addWatchFile(p);
         return `\n/* ===== legacy/${f}.js ===== */\n` + readFileSync(p, 'utf8').replace(/^'use strict';/, '');
       });
