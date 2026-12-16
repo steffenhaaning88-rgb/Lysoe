@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Lysø (første version)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2230%22 fill=%22%232a6f97%22/%3E%3Cpath d=%22M10 44c6-10 14-22 22-22s16 12 22 22z%22 fill=%22%236fa35a%22/%3E%3Cpath d=%22M26 26l6-12 6 12z%22 fill=%22%23e8833a%22/%3E%3C/svg%3E">
+<style>
+/* VOICE: varm, nysgerrig feltforsker-notesbog
+   IDEA: en nordisk vulkanø set skråt oppefra, som en illustreret feltdagbog
+   PICTURE: selve spillet fylder hele skærmen; HUD som papirkort
+   COLOUR: sort lavasand, mos-grøn, havblå, accent varm orange (Pip og bål)
+   TYPE: systemfonte (ingen eksterne fonte = ingen sporing), store tal */
+:root{--paper:#fbf6ea;--ink:#1f2a2e;--mute:#5d6a6e;--sea:#2a6f97;--moss:#6fa35a;--acc:#e8833a;--good:#3fae5a;--warn:#f2c230;--bad:#e5533d;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a6f97;font:17px/1.4 "Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;touch-action:none}
+canvas#cv{position:fixed;inset:0;display:block;touch-action:none}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:8px 16px;background:var(--paper);color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.25)}
+button:focus-visible{outline:3px solid #ffd84a;outline-offset:2px}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+button[disabled]{opacity:.45;cursor:not-allowed}
+button.pri{background:var(--acc);color:#fff;font-weight:700}
+button.sm{min-height:36px;padding:4px 12px;font-size:15px}
+svg.i{width:24px;height:24px;vertical-align:-6px;flex:none}
+.hud{position:fixed;z-index:5;display:flex;gap:8px;pointer-events:none}
+.hud>*{pointer-events:auto}
+.panel{background:rgba(251,246,234,.94);border-radius:16px;padding:8px 12px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#tl{top:10px;left:10px;flex-direction:column;gap:6px;width:210px}
+.meter{display:flex;align-items:center;gap:8px;font-size:15px}
+.bar{flex:1;height:14px;border-radius:7px;background:#ddd5c4;overflow:hidden;border:2px solid #b9ad95}
+.bar i{display:block;height:100%;border-radius:5px;transition:width .3s}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#clock{font-weight:700}
+#tide{font-size:15px}
+#tr{top:10px;right:10px;align-items:flex-start}
+#compass{width:64px;height:64px;border-radius:50%;padding:0;background:var(--paper)}
+#mission{top:10px;left:50%;transform:translateX(-50%);max-width:min(440px,calc(100vw - 520px))}
+#mission .panel{border-left:6px solid var(--acc)}
+#mission b{display:block;font-size:13px;color:var(--mute);font-weight:600}
+#mission .goal{font-size:17px;font-weight:700}
+#mission .prog{font-size:15px;color:var(--mute)}
+#bl{bottom:10px;left:10px;flex-wrap:wrap;max-width:46vw}
+.chip{display:flex;align-items:center;gap:4px;font-weight:700;font-size:17px;padding:6px 10px}
+#br{bottom:10px;right:10px;flex-direction:column;align-items:flex-end}
+#pip{position:fixed;z-index:6;left:50%;bottom:12px;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));display:flex;gap:10px;align-items:flex-start;background:var(--paper);border-radius:18px;padding:12px 14px;box-shadow:0 6px 20px rgba(0,0,0,.35);border:3px solid #ffd84a}
+#pip[hidden]{display:none}
+#pip .who{font-weight:800;color:var(--acc)}
+#pip .txt{flex:1;font-size:18px}
+#pip .btns{display:flex;flex-direction:column;gap:6px}
+#toast{position:fixed;z-index:7;left:50%;top:96px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+#toast div{background:#1f2a2e;color:#fff;padding:8px 16px;border-radius:12px;font-weight:700;animation:tin .3s}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}}
+#buildbar{position:fixed;z-index:6;left:50%;bottom:12px;transform:translateX(-50%);width:min(620px,calc(100vw - 24px))}
+#buildbar[hidden]{display:none}
+#buildbar .types{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+#buildbar .types button.on{background:var(--moss);color:#fff}
+#buildbar .info{font-size:16px;margin:4px 0 8px}
+#buildbar .info .bad{color:var(--bad);font-weight:700}
+#buildbar .info .ok{color:#2b8a45;font-weight:700}
+#modal{position:fixed;inset:0;z-index:20;background:rgba(10,25,35,.55);display:flex;align-items:center;justify-content:center;padding:12px}
+#modal[hidden]{display:none}
+.card{background:var(--paper);border-radius:20px;padding:18px 20px;max-width:780px;width:100%;max-height:calc(100vh - 24px);overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.card h2{margin:0 0 8px;font-size:28px;line-height:1.1}
+.card h3{margin:14px 0 6px;font-size:20px}
+.card p{margin:6px 0}
+.card .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;justify-content:flex-end}
+.eq{font-size:24px;font-weight:800;margin:8px 0;font-variant-numeric:tabular-nums}
+.stepper{display:flex;align-items:center;gap:12px;margin:10px 0}
+.stepper output{font-size:34px;font-weight:800;min-width:56px;text-align:center}
+.chain{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;margin:10px 0;min-height:90px}.chain .link{display:flex;flex-direction:column;align-items:center;font-size:12px;font-weight:700;background:#fff;border-radius:12px;padding:4px 6px;min-width:64px}.chain .link.empty{justify-content:center;font-size:28px;height:76px;border:2px dashed #bbb;background:none}.chain .arr{font-size:22px;color:#2b9348}
+button.org{display:inline-flex;flex-direction:column;align-items:center;padding:6px 10px;font-size:13px}button.org.glow{box-shadow:0 0 0 4px #f2c230}.tip{background:#fff4cc;border-radius:10px;padding:6px 10px}
+.logs{display:flex;flex-direction:column;gap:4px;margin:8px 0;max-height:220px;overflow:auto}
+.logrow{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.plank{width:26px;height:12px;background:#d9a86a;border:2px solid #8b5a2b;border-radius:3px}
+.dots{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+.dots span{display:inline-block;width:18px;height:18px;border-radius:50%;border:2px solid #9b2c45;margin-right:3px}
+.dots span.f{background:#d9365b}
+.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.page{background:#fff;border:2px solid #e4dbc6;border-radius:14px;padding:12px}
+.page.lock{background:#efe8d8;color:#9a917e;display:flex;align-items:center;justify-content:center;min-height:180px;font-weight:700;text-align:center}
+.page h4{margin:6px 0 4px;font-size:19px}
+.page p{font-size:15px;margin:4px 0}
+.page svg.ill{width:100%;height:110px;background:#f6f1e4;border-radius:10px}
+canvas.pz{width:100%;height:320px;display:block;background:#bfe3f2;border-radius:14px;touch-action:none}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}.tbl td,.tbl th{border-bottom:1px solid #e4dbc6;padding:6px;text-align:left}
+#start{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;padding:12px;background:linear-gradient(rgba(10,30,45,.25),rgba(10,30,45,.55))}
+#start[hidden]{display:none}
+#start .card{max-width:560px}
+#start h1{font-size:64px;line-height:1;margin:0;color:var(--sea);letter-spacing:.5px}
+#start .tag{font-size:19px;margin:6px 0 14px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button.on{background:var(--sea);color:#fff;font-weight:700}
+.sw{width:44px;height:44px;border-radius:50%;padding:0;border:3px solid transparent}
+.sw.on{border-color:var(--ink)}
+label.f{display:block;font-weight:700;margin:12px 0 6px}
+input[type=text]{font:inherit;font-size:18px;padding:10px 12px;border-radius:12px;border:2px solid #cfc4ab;width:100%;background:#fff;-webkit-user-select:text;user-select:text}
+.small{font-size:14px;color:var(--mute)}
+.tog{display:flex;align-items:center;gap:10px;margin-top:12px}
+.tog input{width:26px;height:26px}
+.stars{color:#c98a00;font-weight:800}
+@media(max-width:820px){
+ #mission{top:auto;bottom:150px;left:10px;transform:none;max-width:calc(100vw - 20px)}
+ #tl{width:170px}
+ #bl{max-width:60vw}
+ .chip{font-size:15px;padding:4px 8px}
+}
+@media(max-width:600px){.lbl{display:none}#compass{width:48px;height:48px}#compass svg{width:48px;height:48px}#tr button{padding:6px 10px}#tl{width:140px}#tide{font-size:13px}#clock{font-size:14px}body.building #mission{display:none}}
+@media(max-width:560px){#start h1{font-size:48px}.card h2{font-size:24px}#pip .txt{font-size:16px}}
+/* Pip skjules, mens et vindue er åbent, så der ikke tales to steder på én gang */
+body:has(#modal:not([hidden])) #pip{display:none}
+/* Smalle skærme: én bundlinje med ressourcer og knapper; Pip og opgaven står over den */
+@media(max-width:820px){
+ #br{flex-direction:row;align-items:flex-end}
+ #bl{max-width:calc(100vw - 150px)}
+ #pip,#buildbar,#mission{bottom:calc(var(--hudb,48px) + 20px)}
+ body:has(#pip:not([hidden])) #mission{display:none}
+}
+@media(max-width:600px){
+ #br .lbl{display:none}
+ #br button{padding:6px 12px}
+ #bl .chip{font-size:14px;padding:3px 7px;gap:2px}
+ #bl .chip svg.i{width:20px;height:20px}
+ #pip{padding:10px 12px;gap:8px}
+ #pip>svg{width:34px;height:34px}
+}
+@media(prefers-reduced-motion:reduce){#toast div{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Spilverdenen: øen Lysø"></canvas>
+
+<div class="hud" id="tl" hidden>
+  <div class="panel">
+    <div class="meter" title="Mad"><span id="icMad"></span><div class="bar"><i id="mMad" style="background:#d9365b"></i></div></div>
+    <div class="meter" title="Varme" style="margin-top:6px"><span id="icVar"></span><div class="bar"><i id="mVar" style="background:#e8833a"></i></div></div>
+    <div class="row" style="margin-top:6px;justify-content:space-between"><span id="clock">Dag 1</span><span id="tide"></span></div>
+  </div>
+</div>
+<div class="hud" id="mission" hidden><div class="panel"><b id="mWho"></b><div class="goal" id="mGoal"></div><div class="prog" id="mProg"></div></div></div>
+<div class="hud" id="tr" hidden>
+  <button id="compass" data-act="compass" aria-label="Kompas"></button>
+  <button data-act="book" aria-label="Feltdagbog"><span id="icBook"></span><span class="lbl" data-t> Feltdagbog</span></button>
+  <button data-act="build" aria-label="Byg"><span id="icHam"></span><span class="lbl" data-t> Byg</span></button>
+  <button data-act="settings" aria-label="Menu"><span id="icGear"></span></button>
+</div>
+<div class="hud" id="bl" hidden></div>
+<div class="hud" id="br" hidden>
+  <button data-act="hint" aria-label="Spørg Pip"><span id="icBulb"></span><span class="lbl"> <span data-t>Spørg Pip</span></span></button>
+  <button data-act="eat" aria-label="Spis"><span id="icEat"></span><span class="lbl"> <span data-t>Spis</span></span></button>
+</div>
+<div id="pip" hidden role="status" aria-live="polite">
+  <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><ellipse cx="24" cy="30" rx="18" ry="9" fill="#7d8a93"/><rect x="10" y="17" width="28" height="7" rx="2" fill="#2d5fa8"/><path d="M12 19h24M18 17v7M24 17v7M30 17v7" stroke="#8fb6ea" stroke-width="1"/><circle cx="24" cy="31" r="5" fill="#7ff0ff"/><circle cx="24" cy="31" r="2.5" fill="#fff"/></svg>
+  <div class="txt"><div class="who" id="pipWho">Pip</div><div id="pipText"></div></div>
+  <div class="btns"><button class="sm" data-act="speak" aria-label="Læs op" id="pipSpeak"></button><button class="sm" data-act="pipNext" id="pipNext">OK</button></div>
+</div>
+<div id="toast"></div>
+<div id="buildbar" class="panel" hidden></div>
+<div id="modal" hidden></div>
+
+<div id="start">
+  <div class="card">
+    <h1>Lysø</h1>
+    <div class="tag" data-t>En helt ny vulkanø. Ingen har boet her før. Byg den første forskningsstation – med matematik og naturfag som dit værktøj.</div>
+    <div id="contBox"></div>
+    <label class="f" for="nm" data-t>Din forskers navn (valgfrit)</label>
+    <input type="text" id="nm" maxlength="16" placeholder="Fx Feltforsker" autocomplete="off">
+    <label class="f" data-t>Jakkens farve</label>
+    <div class="seg" id="colors"></div>
+    <label class="f" data-t>Klassetrin</label>
+    <div class="seg" id="grades"></div>
+    <label class="f">Sprog / Language</label>
+    <div class="seg" id="langs"><button data-l="da" class="on">Dansk</button><button data-l="en">English</button></div>
+    <div class="tog"><input type="checkbox" id="ttsChk"><label for="ttsChk" data-t>Læs teksten højt</label></div>
+    <div class="acts"><button class="pri" data-act="newgame" data-t>Start på en ny ø</button></div>
+    <p class="small" data-t>Gratis · ingen reklamer · ingen konti · ingen data sendes nogen steder. Spillet gemmer kun på denne enhed.</p>
+  </div>
+</div>
+
+<script src="js/world.js"></script>
+<script src="js/art.js"></script>
+<script src="js/core.js"></script>
+<script src="js/ch1.js"></script>
+<script src="js/ch2.js"></script>
+<script src="js/ch3.js"></script>
+<script src="js/ch4.js"></script>
+<script src="js/ch5.js"></script>
+<script src="js/en.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
