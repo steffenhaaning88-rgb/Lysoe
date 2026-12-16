@@ -19,6 +19,7 @@ const LEGACY_IMPORTS = [
   "import { voiceHelpHtml } from '/src/ui/voiceHelp.ts';",
   "import { Music } from '/src/audio/music.ts';",
   "import * as SB from '/src/render/storybook.ts';",
+  "import * as PG from '/src/engine/progress.ts';",
 ];
 const ID = 'virtual:lysoe-legacy';
 

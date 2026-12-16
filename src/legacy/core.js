@@ -138,23 +138,19 @@ function nextSay(){cur=queue.shift()||null;const el=$('#pip');
 function toast(t){const d=document.createElement('div');d.textContent=t;$('#toast').appendChild(d);setTimeout(()=>d.remove(),2600);}
 function floater(x,y,txt){floaters.push({x,y,t:0,txt});}
 
-/* ---------- tilpasning undervejs ---------- */
-function skill(id,ok){const s=S.skill[id]=S.skill[id]||{ok:0,bad:0,lvl:0};if(ok){s.ok++;s.bad=0;if(s.ok>=3){s.lvl=Math.min(1,s.lvl+1);s.ok=0;}}else{s.bad++;s.ok=0;if(s.bad>=2){s.lvl=Math.max(-1,s.lvl-1);s.bad=0;setTimeout(()=>{const m=MIS[S.mission];if(m&&m.hints){const h=m.hints();say('Pip',`${tr('Her er et tip:')} ${tr(h[Math.min(h.length-1,1)])}`);}},700);}}}
-const lvl=id=>(S.skill[id]||{lvl:0}).lvl;
+/* ---------- tilpasning undervejs (v2: rules in src/engine/progress.ts) ---------- */
+function skill(id,ok){if(PG.recordSkill(S,id,ok)==='down')setTimeout(()=>{const m=MIS[S.mission];if(m&&m.hints){const h=m.hints();say('Pip',`${tr('Her er et tip:')} ${tr(h[Math.min(h.length-1,1)])}`);}},700);}
+const lvl=id=>PG.skillLevel(S,id);
 
 /* ---------- opgaver og kapitler ---------- */
-function checkMission(){
- const m=MIS[S.mission];if(!m)return;
- if(S.missionShown!==S.mission){S.missionShown=S.mission;if(m.start)m.start();say(m.who,m.intro());}
- if(m.done()){if(m.ok)m.ok();sfx('win');cheerUntil=tNow+1.8;cheerWho=m.who;toast(tr('Opgave klaret!'));S.mission++;
-  const nx=MIS[S.mission];if(!nx||nx.ch!==m.ch){chapterDone(m.ch);}else checkMission();save();}
-}
-function stars(id,txt){if(S.stars.some(s=>s.id===id))return;S.stars.push({id,txt});toast(tr('Opdagelsesstjerne')+': '+tr(txt));sfx('win');}
-function unlock(id,data){if(S.concepts[id])return;S.concepts[id]=Object.assign({day:S.day},data||{});const c=CON.find(c=>c.id===id);sfx('page');
+const PEV={say:(w,t)=>say(w,t),toast:t=>toast(tr(t)),sfx:n=>sfx(n),save:()=>save(),cheer:w=>{cheerUntil=tNow+1.8;cheerWho=w;},chapterDone:ch=>chapterDone(ch)};
+function checkMission(){PG.checkMission(S,MIS,PEV);}
+function stars(id,txt){if(!PG.awardStar(S,id,txt))return;toast(tr('Opdagelsesstjerne')+': '+tr(txt));sfx('win');}
+function unlock(id,data){if(!PG.unlockConcept(S,id,data))return;const c=CON.find(c=>c.id===id);sfx('page');
  toast(tr('Ny side i Feltdagbogen')+': '+tr(c.t));say('Pip',`${tr('Nyt ord i Feltdagbogen')}: ${tr(c.t)}! ${tr('Tryk på Feltdagbog for at læse siden.')}`);save();}
 function chapterDone(ch){
- if(S.chDone.includes(ch))return;S.chDone.push(ch);const C=CHAP[ch],N=CHAP[ch+1];
- if(N&&!S.open.includes(N.region)){S.open.push(N.region);buildFog(S.open);}
+ const r=PG.completeChapter(S,ch,CHAP);if(!r.first)return;const C=CHAP[ch],N=CHAP[ch+1];
+ if(r.opened)buildFog(S.open);
  save();
  setTimeout(()=>{openModal('done',`<h2>${tr('Kapitel')} ${ch} ${tr('er klaret!')}</h2><p>${tr(C.doneText)}</p>
  <p>${tr('Dage på øen')}: <b>${S.day}</b> · ${tr('Sider i Feltdagbogen')}: <b>${Object.keys(S.concepts).length}</b> · <span class="stars">${tr('Stjerner')}: ${S.stars.length}</span></p>
