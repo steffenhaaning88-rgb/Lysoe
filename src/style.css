@@ -145,3 +145,5 @@ body.sb input[type=text]{border:2px solid var(--ink)}
 body.sb #toast div{border:2px solid #fbf3e2;box-shadow:3px 3px 0 rgba(46,38,34,.5)}
 body.sb canvas.pz,body.sb .card svg.ill{border:2px solid var(--ink)}
 body.sb canvas.pz,body.sb .card svg.ill,body.sb .card svg:not(.i){filter:sepia(.14) saturate(.92)}
+body.sb .card svg[style*="background"]{background:#fffaf0!important}
+body.sb .card svg{border-radius:12px}

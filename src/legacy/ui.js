@@ -81,7 +81,7 @@ const music=new Music(); // v2: music composed by the game (src/audio)
 const clock=new FixedClock(),quality=new QualityGovernor(()=>{maxDpr=1;resize();terrainGL.setResolution(1);});
 function loop(ts){const real=Math.max(0,(ts-last)/1000);last=ts;frameDt=Math.min(1,real);if(S){clock.advance(real,update);quality.sample(clock.frameTime,frameDt);render();music.update(demo?1:reg[I(clamp(Math.floor(S.px),0,W-1),clamp(Math.floor(S.py),0,H-1))],!demo&&S.dayT>=DUSK,!!S.sound&&S.music!==false);if(!demo){hudT+=frameDt;if(hudT>.15){hudT=0;hud();}}}requestAnimationFrame(loop);}
 // v2: the storybook look (src/render/storybook.ts) – default; ?style=classic shows the v1 drawings
-if(SB.STORYBOOK){document.body.classList.add('sb');
+if(SB.STORYBOOK){document.body.classList.add('sb');SB.installPuzzleStyle();
  drawPerson=SB.person;drawPip=SB.pip;drawGoat=SB.goat;treeSprite=SB.tree;rockSprite=SB.rock;bushSprite=SB.bush;stumpSprite=SB.stump;drawBalloon=SB.balloon;
  drawHut=h=>at(h.x,h.y,c=>{SB.hut(c,h,S.dayT>DUSK,!!E('lamp'));label(c,h.built?tr('Hytte'):`${h.got} / ${h.need} ${tr('brædder')}`,h.w*24,h.built?-26:-8,h.built?13:17);});
  const K=(k,f)=>{KINDS[k].draw=f;};

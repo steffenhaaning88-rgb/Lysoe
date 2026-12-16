@@ -424,7 +424,8 @@ function render(){
   if(d>DUSK+20){for(let i=0;i<14;i++){const X=hash(i,1,77)*vw,Y=hash(i,2,77)*vh*.4;ctx.fillStyle=`rgba(255,255,230,${.3+.3*Math.sin(tNow*2+i)})`;ctx.fillRect(X,Y,2,2);}}}
  // vignet
  const vg=ctx.createRadialGradient(vw/2,vh/2,Math.min(vw,vh)*.45,vw/2,vh/2,Math.max(vw,vh)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,20,30,.28)');ctx.fillStyle=vg;ctx.fillRect(0,0,vw,vh);
- if(modalDraw)modalDraw();
+ if(modalDraw){SB.setPersonScale(1);modalDraw();SB.setPersonScale(1.3);}
+ if(SB.STORYBOOK)SB.paperPass(); // v2: paper grain on puzzle canvases
 }
 
 /* ---------- HUD ---------- */

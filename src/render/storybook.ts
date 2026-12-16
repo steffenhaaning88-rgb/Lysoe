@@ -86,8 +86,11 @@ export interface Pose { k: 'idle' | 'walk' | 'chop' | 'mine' | 'pick' | 'cheer' 
  * idle (breathes and blinks), walk, chop/mine (swings an axe/pickaxe; p = 0..1 through the swing),
  * pick (reaches down), cheer (jumps with arms up), shiver (crossed arms, little puffs of breath).
  */
+let personScale = 1.3;
+/** Figures are 1.3× on the island; puzzle pictures were laid out for 1×. */
+export function setPersonScale(s: number) { personScale = s; }
 export function person(c: Ctx, col: string, hat: string, face: number, walk: number, bob: number, extra?: string, pose?: Pose) {
-  c.save(); c.translate(24, 44); c.scale(1.3, 1.3); c.translate(-24, -44);
+  c.save(); c.translate(24, 44); c.scale(personScale, personScale); c.translate(-24, -44);
   personBody(c, col, hat, face, walk, bob, extra, pose ?? { k: walk ? 'walk' : 'idle', t: 0 });
   c.restore();
 }
@@ -535,4 +538,106 @@ export function balloon(c: Ctx, s: number) {
   line(c, [[-4, 26], [-6, 36]], 1); line(c, [[4, 26], [6, 36]], 1);
   rr(c, -7, 36, 14, 10, 2); wash(c, '#6a6f76', '#9aa0a8', '#33373c', [-7, 36, 14, 10], 1.3);
   c.restore();
+}
+
+/* =====================================================================
+ * Puzzle windows and journal pages in the storybook style.
+ * Instead of rewriting each puzzle, three shared layers are applied:
+ *  1. canvas puzzles: every filled shape gets an ink outline (inkContext),
+ *  2. canvas puzzles: paper grain and a warm tone multiplied on top after each frame (paperPass),
+ *  3. SVG puzzles and journal pictures: a hand-drawn wobble filter and paper backgrounds.
+ * ===================================================================== */
+const alphaOf = (style: unknown): number => {
+  if (typeof style !== 'string') return 1;
+  const m = style.match(/rgba?\([^)]*,\s*([\d.]+)\s*\)$/);
+  return m && style.startsWith('rgba') ? parseFloat(m[1]) : 1;
+};
+type Drawn = HTMLCanvasElement & { __sbDrawn?: boolean };
+
+/** Wraps a 2D context so filled shapes are outlined in ink. */
+export function inkContext(real: CanvasRenderingContext2D): CanvasRenderingContext2D {
+  const cv = real.canvas as Drawn;
+  const outline = (strokeFn: () => void) => {
+    if (real.globalAlpha < 0.6 || alphaOf(real.fillStyle) < 0.6) return;
+    real.save(); real.setLineDash([]); real.strokeStyle = INK; real.lineWidth = 1.7; real.lineJoin = 'round'; real.globalAlpha = Math.min(1, real.globalAlpha);
+    strokeFn(); real.restore();
+  };
+  return new Proxy(real, {
+    get(t, prop) {
+      if (prop === 'fill') return (...a: unknown[]) => {
+        cv.__sbDrawn = true;
+        (t.fill as (...x: unknown[]) => void)(...a);
+        outline(() => (a[0] instanceof Path2D ? t.stroke(a[0]) : t.stroke()));
+      };
+      if (prop === 'fillRect') return (x: number, y: number, w: number, h: number) => {
+        cv.__sbDrawn = true;
+        t.fillRect(x, y, w, h);
+        const tr = t.getTransform(), area = Math.abs(w * h * tr.a * tr.d);
+        if (area < cv.width * cv.height * 0.2 && Math.abs(w * tr.a) > 3 && Math.abs(h * tr.d) > 3) outline(() => t.strokeRect(x, y, w, h));
+      };
+      const v = Reflect.get(t, prop, t);
+      if (typeof v === 'function') { if (prop === 'clearRect' || prop === 'drawImage') cv.__sbDrawn = true; return v.bind(t); }
+      return v;
+    },
+    set(t, prop, value) { return Reflect.set(t, prop, value, t); },
+  });
+}
+
+let paper: HTMLCanvasElement | null = null;
+function paperTile(): HTMLCanvasElement {
+  if (paper) return paper;
+  paper = document.createElement('canvas'); paper.width = paper.height = 128;
+  const c = paper.getContext('2d')!, img = c.createImageData(128, 128), r = rnd(77);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const n = 0.955 + r() * 0.045;
+    img.data[i] = 255 * n; img.data[i + 1] = 251 * n; img.data[i + 2] = 240 * n; img.data[i + 3] = 255;
+  }
+  c.putImageData(img, 0, 0);
+  return paper;
+}
+/** Multiplies paper grain over puzzle canvases that were redrawn this frame. */
+export function paperPass(): void {
+  document.querySelectorAll<Drawn>('#modal canvas.pz').forEach((cv) => {
+    if (!cv.__sbDrawn) return;
+    cv.__sbDrawn = false;
+    const c = cv.getContext('2d') as CanvasRenderingContext2D & { __real?: CanvasRenderingContext2D };
+    const real = c.__real ?? c;
+    real.save(); real.setTransform(1, 0, 0, 1, 0, 0); real.globalCompositeOperation = 'multiply';
+    real.fillStyle = real.createPattern(paperTile(), 'repeat')!; real.fillRect(0, 0, cv.width, cv.height); real.restore();
+  });
+}
+
+const FILTER_ID = 'sb-ink';
+/** Installs the SVG filter and watches the windows for puzzle canvases and pictures to restyle. */
+export function installPuzzleStyle(): void {
+  const defs = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  defs.setAttribute('width', '0'); defs.setAttribute('height', '0'); defs.setAttribute('aria-hidden', 'true');
+  defs.style.position = 'absolute';
+  defs.innerHTML = `<filter id="${FILTER_ID}" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+  document.body.appendChild(defs);
+  const restyle = (root: ParentNode) => {
+    root.querySelectorAll<HTMLCanvasElement & { __sb?: boolean }>('canvas.pz').forEach((cv) => {
+      if (cv.__sb) return; cv.__sb = true;
+      const orig = cv.getContext.bind(cv) as (t: string, o?: unknown) => RenderingContext | null;
+      let wrapped: CanvasRenderingContext2D | null = null;
+      (cv as unknown as { getContext: unknown }).getContext = (type: string, o?: unknown) => {
+        if (type !== '2d') return orig(type, o);
+        if (!wrapped) { const real = orig('2d', o) as CanvasRenderingContext2D; wrapped = inkContext(real); (wrapped as unknown as { __real: CanvasRenderingContext2D }).__real = real; }
+        return wrapped;
+      };
+    });
+    root.querySelectorAll<SVGSVGElement>('svg:not(.i)').forEach((svg) => {
+      const box = svg.viewBox?.baseVal;
+      if (!box || box.width < 100) return;                 // leave icons alone
+      const only = svg.firstElementChild;
+      if (svg.children.length === 1 && only?.getAttribute('data-sb') === '1') return;
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('data-sb', '1'); g.setAttribute('filter', `url(#${FILTER_ID})`);
+      while (svg.firstChild) g.appendChild(svg.firstChild);
+      svg.appendChild(g);
+    });
+  };
+  const modal = document.getElementById('modal');
+  if (!modal) return;
+  new MutationObserver((muts) => { for (const m of muts) restyle(m.target as ParentNode); }).observe(modal, { childList: true, subtree: true });
 }
