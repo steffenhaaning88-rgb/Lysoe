@@ -73,8 +73,13 @@ export function clearArea(cx: number, cy: number, r: number, to?: number): void 
 }
 
 export interface MapObj { k: string; x: number; y: number; st: number; u?: number; v?: number }
+/**
+ * The goats' meadow east of the stream: kept free of trees and bushes so even the biggest pen
+ * (6×6 in 5th grade) always fits. (v1 could leave no room at all once the hut was built.)
+ */
+export const MEADOW = { x: 50.5, y: 44.5, r: 5.5 };
 /** Places that chapters keep free of trees and rocks. */
-export const NOOBJ: { x: number; y: number; r: number }[] = [];
+export const NOOBJ: { x: number; y: number; r: number }[] = [MEADOW];
 
 /** Trees, rocks and bushes. Deterministic: the same list every time for the same terrain. */
 export function genObjs(): MapObj[] {

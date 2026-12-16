@@ -20,8 +20,21 @@ describe('island port', () => {
     expect(Array.from(island.elev)).toEqual(Array.from(v1.elev));
     expect(Array.from(island.depth)).toEqual(Array.from(v1.depth));
   });
-  it('places the same trees, rocks and bushes as v1', () => {
-    expect(JSON.parse(JSON.stringify(island.genObjs()))).toEqual(JSON.parse(JSON.stringify(v1.genObjs())));
+  it('places the same trees, rocks and bushes as v1 – except in the goats’ meadow', () => {
+    const inMeadow = (o: { x: number; y: number }) => Math.hypot(o.x - island.MEADOW.x, o.y - island.MEADOW.y) < island.MEADOW.r;
+    const v1objs = JSON.parse(JSON.stringify(v1.genObjs())).filter((o: { x: number; y: number }) => !inMeadow(o));
+    expect(JSON.parse(JSON.stringify(island.genObjs()))).toEqual(v1objs);
+  });
+  it('the meadow has room for a 6×6 pen on open, buildable ground', () => {
+    const objs = island.genObjs(), ok = [island.T.GRASS, island.T.SAND, island.T.FOREST, island.T.BASALT] as number[];
+    let fits = false;
+    for (let y0 = 38; y0 < 50; y0++) for (let x0 = 44; x0 < 56; x0++) {
+      let good = true;
+      for (let y = y0; y < y0 + 6 && good; y++) for (let x = x0; x < x0 + 6 && good; x++)
+        if (!ok.includes(island.ter[island.I(x, y)]) || objs.some((o) => o.x === x && o.y === y) || !island.isEast(x, y)) good = false;
+      if (good) fits = true;
+    }
+    expect(fits).toBe(true);
   });
   it('keeps the bridge site and camp fixed', () => {
     expect([island.BX, island.BY]).toEqual([v1.BX, v1.BY]);

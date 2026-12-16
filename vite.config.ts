@@ -10,7 +10,7 @@ import { resolve } from 'node:path';
  */
 export const LEGACY_FILES = ['art', 'core', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'en', 'ui'];
 const LEGACY_IMPORTS = [
-  "import { $, W, H, clamp, I, inMap, hash, vnoise, T, WATER, ter, depth, elev, reg, GL, VO, LK, riverX, isEast, regionOf, CAMP, BY, BX, POS, clearArea, NOOBJ, genObjs } from '/src/world/island.ts';",
+  "import { $, W, H, clamp, I, inMap, hash, vnoise, T, WATER, ter, depth, elev, reg, GL, VO, LK, riverX, isEast, regionOf, CAMP, BY, BX, POS, clearArea, NOOBJ, MEADOW, genObjs } from '/src/world/island.ts';",
   "import { saveGame, loadGame, wipeGame } from '/src/engine/save.ts';",
   "import { terrainGL } from '/src/render/bridge.ts';",
   "import { FixedClock, QualityGovernor } from '/src/engine/loop.ts';",

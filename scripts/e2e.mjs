@@ -51,12 +51,29 @@ const SOLVERS = {
   fish: `(()=>{fishC=R.bestCatch(G().fish);openFish(true);return /Flot|Great/.test($('#fimsg').textContent);})()`,
   balloon: `(()=>{const g=G();if(g.bal==='hak')bal.hak=R.MAX_HAK;else{bal.v=6;bal.t=100;}const ok=balLift()>=g.balW;if(ok)balGo();return ok;})()`,
 };
+Object.assign(SOLVERS, {
+  rain: `(()=>{const r=G().rain;const i=RAIN.findIndex(v=>r==='max'?v===Math.max(...RAIN):r==='avg'?v===RAIN.reduce((a,b)=>a+b)/RAIN.length:v>=r[0]&&v<=r[1]);if(i<0)return 'no week fits';rainPick(i);return true;})()`,
+  circuit: `(()=>{const W2=wireSet(),all=Array(G().lamps).fill(1);for(let m=0;m<1<<W2.length;m++){const on=W2.map((_,i)=>!!(m>>i&1));const a=cirState(on,true,all),b=cirState(on,false,all);
+    if(!a.short&&a.lit.every(Boolean)&&b.lit.every(l=>!l)){cir.on=on;circuitTest();return true;}}return 'no wiring works';})()`,
+  robot: `(()=>{rob.prog=[{c:'d',n:4},{c:'p',n:1},{c:'r',n:5},{c:'u',n:3},{c:'o',n:1}];robotRun();return true;})()`,
+  temps: `(()=>{if(G().temps==='diff')S.tdiff=Math.max(...TEMPS[0])-Math.min(...TEMPS[0]);tempPick(0);return true;})()`,
+  insul: `(()=>{ins.sel=[3,2,1,0].slice(0,G().pMax);const g=G(),sum=ins.sel.reduce((a,i)=>a+LAYERS[i][2],0);if(g.pOut+10+sum<15)return 'too cold inside';ACT.ibuild();return true;})()`,
+  food: `(()=>{const g=G();for(const k of CHAIN.slice(0,g.chain))foodPick(k);if(g.fq){const q=FQ[g.fq];ACT.fq({dataset:{i:String(q.ok)}});}return true;})()`,
+  height: `(()=>{heightAns(HQ[G().hq].ok);return true;})()`,
+});
+/** Missions with no puzzle window: do what the child does on the island. */
+const ACTIONS = {
+  shells: `(()=>{S.gt=TIDE_P/4;spawnShells(30);let n=0;for(const o of S.objs.filter(o=>o.k==='shell'&&!flooded(I(o.x,o.y))))if(n++<40)finishAct({kind:'shell',o});return true;})()`,
+  samples: `(()=>{ES('sample').forEach(e=>{e.hidden=false;takeSample(e);});return true;})()`,
+  coords: `(()=>{for(const t of TARGETS.slice((S.stakes||[]).length))placeStake(t.x,t.y);return true;})()`,
+  power: `(()=>{for(let k=0;k<16&&power().night<G().need;k++){const p=power();const t=p.capT<p.day?'battery':k%3===2?'wind':'solar';if(!window.__place(t))return 'no spot for '+t;}return power().night>=G().need;})()`,
+};
 const expectSolved = { bridge: 'ok' };
 
 /** Things a mission needs built before later missions make sense (done with the real build code). */
-const BUILD_FOR = { hutplan: ['hut'], fold: ['fold'], garden: ['greenhouse'], power: ['solar', 'solar', 'wind', 'battery'] };
+const BUILD_FOR = { hutplan: ['hut'], fold: ['fold'], garden: ['greenhouse'] };
 /** Where the chapter says to build it. */
-const BUILD_NEAR = { greenhouse: 'SPRING' };
+const BUILD_NEAR = { greenhouse: 'SPRING', fold: '({x:50,y:41})' }; // fold: the goats' meadow (MEADOW in island.ts)
 
 const failures = [];
 const fail = (lang, msg) => { failures.push(`[${lang}] ${msg}`); console.log(`  ✗ ${msg}`); };
@@ -73,7 +90,10 @@ async function run(lang) {
   await page.goto(URL);
   await settle(1500);
   if (lang === 'en') await page.click('#langs [data-l=en]');
+  // Danish pass plays 3rd grade, English pass 5th grade, so both kinds of puzzle numbers are covered
+  await page.click(`#grades [data-g="${lang === 'en' ? 5 : 3}"]`);
   await page.click('[data-act=newgame]');
+  console.log(`  grade: ${await page.evaluate(() => window.__lysoEval('S.grade'))}`);
   await settle(800);
   console.log(`  renderer: ${await ev("terrainGL.ready?'WebGL terrain':'canvas fallback'")}`);
 
@@ -129,6 +149,11 @@ async function run(lang) {
   await ev('morning()');
   if (await ev('S.day') !== 2) fail(lang, 'morning did not start day 2'); else console.log('  ✓ slept through night 1');
 
+  // a helper that builds with the real build menu code near the player
+  await ev(`window.__place=(type)=>{const B=BUILDS[type];if(!B||!B.avail())return false;const sizes=B.size?[[3,4],[4,4],[4,5],[5,5],[5,6],[6,6],[6,7],[7,7],[3,3],[2,4],[3,5],[4,6],[2,3],[2,2]]:[[B.w||1,B.h||1]];
+    for(let r=1;r<16;r++)for(let a=0;a<24;a++){const x=Math.round(S.px+Math.cos(a/24*6.283)*r),y=Math.round(S.py+Math.sin(a/24*6.283)*r);
+      for(const [w,h] of sizes){const rect={x,y,w,h};if(B.info(rect,rectInfo(rect,B.snow)).can){build={type,rect,drag:null};placeBuild();return true;}}}return false;}`);
+
   // --- every remaining mission ---
   await ev('S.inv.stamme=99;S.inv.braedt=99;S.inv.sten=99;S.inv.skal=99;S.inv.baer=99;S.inv.maelk=20');
   const total = await ev('MIS.length');
@@ -140,6 +165,8 @@ async function run(lang) {
     // a finished chapter shows its own screen ~1 s later – wait for it, then close it
     if (await ev('S.chDone.length') > chaptersSeen) { await settle(1600); chaptersSeen = await ev('S.chDone.length'); }
     await ev('if(modal)closeModal();build=null;renderBuild();queue=[];nextSay();');
+    // restock, as a child would by chopping and sawing (big grades use a lot of planks)
+    await ev('for(const k of ["stamme","braedt","sten","skal","baer"])S.inv[k]=Math.max(S.inv[k]||0,99);');
     // the mission's intro (runs start() hooks)
     await ev('checkMission()');
     await settle(100);
@@ -155,8 +182,9 @@ async function run(lang) {
       if (built !== 'ok') fail(lang, `${id}: building ${type}: ${built}`);
     }
     if (id === 'hutbuild') await ev("deliver(E('hut'))");   // hand over the planks, as the child does
+    if (ACTIONS[id]) { const r = await ev(ACTIONS[id]); if (r !== true) fail(lang, `${id}: ${r}`); }
     await settle(300);
-    if (await ev('S.mission') > idx) { console.log(`  ✓ ${String(idx + 1).padStart(2)} ${id} (solved by building)`); await ev('if(modal)closeModal();'); continue; }
+    if (await ev('S.mission') > idx) { console.log(`  ✓ ${String(idx + 1).padStart(2)} ${id} (solved on the island)`); await ev('if(modal)closeModal();'); continue; }
     if (OPENERS[id]) {
       try {
         await ev(`if(modal)closeModal();${OPENERS[id]}`);
@@ -164,7 +192,7 @@ async function run(lang) {
         const shown = await ev("modal||(build?'build':'')");
         if (!shown) fail(lang, `${id}: nothing opened`);
         await page.screenshot({ path: `${OUT}/${lang}-${String(idx + 1).padStart(2, '0')}-${id}.png` });
-        if (lang === 'da' && SOLVERS[id]) {
+        if (SOLVERS[id]) {
           const r = await ev(SOLVERS[id]);
           const ok = expectSolved[id] ? r === expectSolved[id] : r === true;
           if (!ok) fail(lang, `${id}: solving the puzzle for real did not work (${JSON.stringify(r)})`);
