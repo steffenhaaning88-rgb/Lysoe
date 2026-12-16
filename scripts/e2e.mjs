@@ -303,7 +303,7 @@ async function islandLifeCheck() {
   await page.click('[data-act=newgame]'); await page.waitForTimeout(600);
   const hiddenBefore = await page.isHidden('#toolsBtn');
   await ev("queue=[];nextSay();S.chDone=[1,2,3];S.toolHello=true;S.inv.braedt=30;S.inv.sten=30;S.inv.stamme=30;S.inv.skal=30;");
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(1200);
   const shown = await page.isVisible('#toolsBtn');
   await page.click('#toolsBtn'); await page.waitForTimeout(300);
   await page.click('[data-act=toolup][data-id=axe]'); await page.waitForTimeout(200);

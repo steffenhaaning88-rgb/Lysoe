@@ -37,10 +37,13 @@ export function installIslandLife(api: LifeApi): { stormK: () => number } {
     api.openModal('tools', toolsHtml(S(), L(), toolText(L()).done(name)));
     api.save();
   };
+  // the button follows the game state even while a window is open (the game clock is paused then)
+  const syncBtn = () => { const s = S(); const open = !!s && toolsOpen(s); if (btn && btn.hidden === open) btn.hidden = !open; };
+  setInterval(syncBtn, 400);
   api.HOOKS.tick.push(() => {
     const s = S(); if (!s) return;
     const open = toolsOpen(s);
-    if (btn && btn.hidden === open) btn.hidden = !open;
+    syncBtn();
     if (open && !s.toolHello && !api.modal()) {
       s.toolHello = true;
       api.say('Pip', L() === 'en' ? 'New: the Tools button! With planks, stones and shells you can make your axe, pickaxe and basket better, so gathering goes faster.'
