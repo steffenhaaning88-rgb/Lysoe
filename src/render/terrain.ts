@@ -58,6 +58,7 @@ export class TerrainRenderer {
           uTide: { value: 0.5, type: 'f32' },
           uMapSize: { value: [W, H], type: 'vec2<f32>' },
           uVolcano: { value: [VO.x, VO.y], type: 'vec2<f32>' },
+          uStyle: { value: 0, type: 'f32' },
         },
       },
     });
@@ -96,6 +97,9 @@ export class TerrainRenderer {
     this.fieldSrc.update();
     this.solidSrc.update();
   }
+
+  /** 0 = classic look, 1 = storybook style sample. */
+  setStyle(style: number): void { this.mesh.shader!.resources.terrain.uniforms.uStyle = style; }
 
   /** Lower the drawing resolution (slow devices). */
   setResolution(r: number): void {

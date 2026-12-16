@@ -18,6 +18,7 @@ const LEGACY_IMPORTS = [
   "import { findPath } from '/src/engine/path.ts';",
   "import { voiceHelpHtml } from '/src/ui/voiceHelp.ts';",
   "import { Music } from '/src/audio/music.ts';",
+  "import * as SB from '/src/render/storybook.ts';",
 ];
 const ID = 'virtual:lysoe-legacy';
 

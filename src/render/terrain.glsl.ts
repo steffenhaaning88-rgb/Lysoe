@@ -27,6 +27,7 @@ uniform float uTime;
 uniform float uTide;       // 0 = low, 1 = high (same as tideVal())
 uniform vec2  uMapSize;    // tiles
 uniform vec2  uVolcano;    // tiles
+uniform float uStyle;      // 0 = classic, 1 = storybook sample (paper + ink)
 
 // terrain numbers – must match T in world/island.ts
 const int SEA=0, SAND=1, GRASS=2, LAVA=3, RIVER=4, TIDAL=5, CRATER=6, BASALT=7, SNOW=8, ICE=9, LAKE=10, CLIFF=11, FOREST=12;
@@ -92,6 +93,17 @@ vec3 details(int t, vec2 p, vec3 c){
   float r = h21(cell), r2 = h21(cell + 31.7);
   vec2 o = vec2(r - 0.5, r2 - 0.5) * 0.5;
   float d = length((f - o) * vec2(1.0, 0.55));
+  if (uStyle > 0.5) {                               // storybook: a few sketched ink strokes instead of painted tufts
+    if ((t == GRASS || t == FOREST) && r > 0.8) {
+      vec2 q = f - o;
+      float v = min(abs(q.x - q.y * 0.35) , abs(q.x + 0.12 - q.y * -0.3));
+      if (v < 0.035 && q.y > -0.14 && q.y < 0.1) c = mix(c, rgb(46.,38.,34.), 0.45);
+    }
+    if (t == GRASS && r > 0.975 && length(f - o) < 0.1) c = r2 > 0.5 ? rgb(255.,250.,235.) : rgb(240.,190.,60.);
+    if ((t == SAND || t == TIDAL) && r > 0.7 && length(f - o) < 0.05) c *= 0.75;
+    if (t == LAVA) { float v = abs(vn(p * 0.9 + 33.0) - 0.5); c = mix(c, rgb(240.,120.,40.) * (0.8 + 0.2 * sin(uTime * 2.0 + p.x)), smoothstep(0.035, 0.012, v)); }
+    return c;
+  }
   if (t == GRASS || t == FOREST) {
     if (r > 0.55 && d < 0.16) c = mix(c, r2 > 0.5 ? rgb(190.,230.,140.) : rgb(40.,80.,30.), 0.35);
     if (t == GRASS && r > 0.965 && length(f - o) < 0.12) c = r2 > 0.5 ? rgb(255.,246.,201.) : rgb(243.,211.,74.);
@@ -173,6 +185,27 @@ void main(){
     float foam = 1.0 - smoothstep(0.0, 0.08, inland);
     w = mix(w, vec3(0.92, 0.97, 1.0), foam * 0.6);
     col = mix(col, w, lakeA);
+  }
+  if (uStyle > 0.5) {
+    // storybook: watercolour blotches, warm paper, ink where the land changes, inked coast with ripple lines
+    vec3 ink = rgb(46.,38.,34.);
+    float lum = dot(col, vec3(0.3, 0.59, 0.11));
+    col = mix(col, vec3(lum), 0.08) * mix(vec3(1.06, 1.02, 0.9), vec3(0.99, 1.0, 1.02), smoothstep(0.72, 0.92, lum)); // warm, but snow stays white                 // warmer, softer colours
+    col *= 0.92 + 0.18 * fbm(p * 0.33 + 4.0);                                  // pigment blotches
+    col = mix(col, rgb(251.,243.,226.), (0.07 + 0.08 * vn(p * 0.8)) * (1.0 - smoothstep(0.72, 0.92, lum)));             // paper showing through
+    int tr = landAt(p + vec2(2.2 * px, 0.0)), td = landAt(p + vec2(0.0, 2.2 * px));
+    float edge = (tr != tc || td != tc) ? 1.0 : 0.0;
+    bool soft = (tc == GRASS || tc == FOREST) && (tr == GRASS || tr == FOREST) && (td == GRASS || td == FOREST);
+    col = mix(col, ink, edge * (soft ? 0.25 : 0.85) * (1.0 - seaA) * (1.0 - lakeA));
+    col = mix(col, ink, (1.0 - smoothstep(aa * 0.4, aa * 2.4, abs(sea))) * 0.85);   // coastline
+    col = mix(col, ink, (1.0 - smoothstep(aai * 0.5, aai * 3.0, abs(inland))) * 0.75);
+    // ripple lines that follow the coast, like an old map
+    if (seaA > 0.5) {
+      float shoreD = f.a * 4.0;
+      float rip = abs(fract(shoreD * 2.2 - uTime * 0.08) - 0.5);
+      col = mix(col, ink, (1.0 - smoothstep(0.02, 0.05, rip)) * 0.35 * (1.0 - smoothstep(0.4, 1.6, shoreD)) * step(0.15, shoreD));
+    }
+    col *= 0.95 + 0.07 * vn(p * 41.0) + 0.04 * vn(p * 9.0);                    // paper grain
   }
   finalColor = vec4(col, 1.0);
 }`;

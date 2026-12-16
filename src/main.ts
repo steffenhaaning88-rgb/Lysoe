@@ -7,12 +7,14 @@
 import './style.css';
 import { TerrainRenderer } from './render/terrain.ts';
 import { terrainGL } from './render/bridge.ts';
+import { STORYBOOK } from './render/storybook.ts';
 
 async function boot() {
   const canvas = document.getElementById('gl') as HTMLCanvasElement;
   const params = new URLSearchParams(location.search);
   if (!params.has('canvas')) terrainGL.renderer = await TerrainRenderer.create(canvas);
   if (!terrainGL.ready) canvas.remove();
+  else if (STORYBOOK) terrainGL.renderer!.setStyle(1);
   await import('virtual:lysoe-legacy');
 }
 boot();

@@ -385,8 +385,8 @@ function render(){
    else drawSprite(c,bushSprite(o.st===0?1:0));})});}
  S.ents.forEach(e=>{const K=KINDS[e.k];if(!K.flat&&!e.hidden&&K.draw&&isOpen(e.x,e.y))list.push({y:e.y+(e.h||1)-.1,f:()=>K.draw(e)});});
  const mwho=MIS[S.mission]&&!demo?MIS[S.mission].who:null;
- NPCS.forEach(n=>{if(!isOpen(Math.floor(n.x),Math.floor(n.y)))return;list.push({y:n.y,f:()=>at(n.x-.5,n.y-.75,c=>{drawPerson(c,n.c,n.hat,1,0,Math.sin(tNow*2+n.x)*1);label(c,n.id,24,-8);
-  if(mwho===n.id){const b=Math.sin(tNow*4)*3;c.fillStyle='#ffd84a';c.strokeStyle='#1f2a2e';c.lineWidth=2;c.beginPath();c.arc(24,-30+b,10,0,7);c.fill();c.stroke();c.fillStyle='#1f2a2e';c.font='bold 16px sans-serif';c.fillText('!',24,-24+b);}})});});
+ NPCS.forEach(n=>{if(!isOpen(Math.floor(n.x),Math.floor(n.y)))return;list.push({y:n.y,f:()=>at(n.x-.5,n.y-.75,c=>{drawPerson(c,n.c,n.hat,1,0,Math.sin(tNow*2+n.x)*1);const ly=SB.STORYBOOK?-18:0;label(c,n.id,24,-8+ly);
+  if(mwho===n.id){const b=Math.sin(tNow*4)*3+ly;c.fillStyle='#ffd84a';c.strokeStyle='#1f2a2e';c.lineWidth=2;c.beginPath();c.arc(24,-30+b,10,0,7);c.fill();c.stroke();c.fillStyle='#1f2a2e';c.font='bold 16px sans-serif';c.fillText('!',24,-24+b);}})});});
  goats.forEach(g=>list.push({y:g.y,f:()=>at(g.x-.5,g.y-.7,c=>drawGoat(c,g.w))}));
  HOOKS.tick.forEach(h=>{if(h.draw)h.draw(list);});
  if(!demo){const moving=!!(path&&path.length)||['arrowleft','arrowright','arrowup','arrowdown','w','a','s','d'].some(k=>keys[k]);
