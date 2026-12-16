@@ -209,7 +209,7 @@ function sleep(){
  if(storm&&inside>=14)stars('storm','Klar til stormen');
  const y0=118-5*4.5,th=`<svg viewBox="0 0 60 160" width="44" height="120" style="float:right;margin-left:10px"><rect x="22" y="8" width="16" height="120" rx="8" fill="#fff" stroke="#1f2a2e" stroke-width="2"/><circle cx="30" cy="136" r="16" fill="#e5533d" stroke="#1f2a2e" stroke-width="2"/><rect x="25" y="${clamp(118-(inside+5)*4.5,14,118)}" width="10" height="${clamp((inside+5)*4.5,4,104)+10}" fill="#e5533d"/><path d="M38 ${y0}h8" stroke="#1f2a2e" stroke-width="2"/><text x="47" y="${y0+4}" font-size="10">0</text></svg>`;
  S.mad=ate>=need?100:Math.max(30,Math.round(100*ate/need));S.varme=clamp(40+(inside-8)*10,20,100);
- openModal('night',`<h2>${tr('Nat')} ${S.day} ${tr('på Lysø')}</h2><h3>${IC.mad} ${tr('Aftensmad')}</h3><p>${madTxt}</p>${dots}<p>${madRes}</p><h3>${IC.varme} ${tr('Varme')}</h3>${th}<p>${tempTxt}</p><p>${tempRes}</p>
+ openModal('night',`<h2>${tr('Nat')} ${S.day} ${tr('på Lysø')}</h2><h3>${IC.mad} ${tr('Aftensmad')}</h3><p>${madTxt}</p>${dots}<p>${madRes}</p><h3>${IC.varme} ${tr('Varme')}</h3>${th}<p>${tempTxt}</p>${WK.numberLine(out0,(storm?[{v:-EV.STORM_COLD,label:fmt(-EV.STORM_COLD),col:'#2a6f97'}]:[]).concat([{v:sh.b,label:'+'+sh.b,col:'#9b6a3c'}],fire?[{v:fire,label:'+'+fire,col:'#e8833a'}]:[]),' °C')}<p>${tempRes}</p>
  <div class="acts" style="clear:both"><button class="pri" data-act="morning">${tr('God morgen!')}</button></div>`);
  speak(madTxt+' '+madRes+' '+tempTxt+' '+tempRes);
 }

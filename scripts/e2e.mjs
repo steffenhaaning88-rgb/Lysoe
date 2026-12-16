@@ -47,7 +47,7 @@ const SOLVERS = {
   lever: `(()=>{lev.p=1;levGo();return lev.phase==='lift'||lev.phase==='done';})()`,
   garden: `(()=>{gar.trays[0]=[0,1,1];gardenGo();return !!gar.e.grown;})()`,
   soup: `(()=>{const r=G().rcp;S.inv.groent=99;rcpAmt=R.recipeFor(r.ing,r.base,r.to);const before=S.inv.suppe||0;cook();return (S.inv.suppe||0)>before;})()`,
-  raft: `(()=>{const r=G().raft;raft.logs=Math.min(r.maxLogs??99,Math.ceil(r.load/r.cap));raft.pum=Math.max(0,Math.ceil((r.load-raft.logs*r.cap)/R.PUMICE_KG));raftTest();return raft.phase==='go';})()`,
+  raft: `(()=>{const r=G().raft;raft.pos=0;raft.logs=Math.min(r.maxLogs??99,Math.ceil(r.load/r.cap));raft.pum=Math.max(0,Math.ceil((r.load-raft.logs*r.cap)/R.PUMICE_KG));raftTest();return raft.phase==='go';})()`,
   fish: `(()=>{fishC=R.bestCatch(G().fish);openFish(true);return /Flot|Great/.test($('#fimsg').textContent);})()`,
   balloon: `(()=>{const g=G();if(g.bal==='hak')bal.hak=R.MAX_HAK;else{bal.v=6;bal.t=100;}const ok=balLift()>=g.balW;if(ok)balGo();return ok;})()`,
 };

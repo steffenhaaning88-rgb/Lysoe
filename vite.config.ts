@@ -31,6 +31,7 @@ const LEGACY_IMPORTS = [
   "import * as EV from '/src/content/events.ts';",
   "import { installIslandLife } from '/src/content/islandlife.ts';",
   "import { bridgeBest } from '/src/content/challenges.ts';",
+  "import * as WK from '/src/ui/working.ts';",
 ];
 const ID = 'virtual:lysoe-legacy';
 

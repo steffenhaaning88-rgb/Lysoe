@@ -65,3 +65,19 @@ describe('rules', () => {
   it('batteries can only store what the sun gave', () => expect(R.powerBudget(1, 0, 5, { sol: 3, wind: 2, cap: 6 }).stored).toBe(3));
   it('balloon lift in grams for the older grades', () => expect(R.balloonLift({ bal: 'vol', tOut: -10 }, { hak: 0, v: 6, t: 40 })).toBe(3000));
 });
+
+import { raftTilt, raftCapacity as rc2 } from '../src/puzzles/rules.ts';
+import { GRADES as GR2 } from '../src/content/grades.ts';
+describe('raft balance', () => {
+  it('floats level with the box in the middle, at every grade', () => {
+    for (const g of [2, 3, 4, 5] as const) { const r = GR2[g].raft, logs = Math.ceil(r.load / r.cap); expect(raftTilt(rc2(logs, 0, r.cap), r.load, 0)).toEqual({ deg: 0, tips: false }); }
+  });
+  it('tips with the box at the edge and just enough logs, but only leans with plenty to spare', () => {
+    for (const g of [2, 3, 4] as const) {
+      const r = GR2[g].raft, logs = Math.ceil(r.load / r.cap);
+      expect(raftTilt(rc2(logs, 0, r.cap), r.load, -1).tips).toBe(true);
+      const t = raftTilt(rc2(logs + 3, 0, r.cap), r.load, 1);
+      expect(t.tips).toBe(false); expect(t.deg).toBeGreaterThan(0);
+    }
+  });
+});

@@ -195,3 +195,5 @@ body.calm *,body.calm *::before,body.calm *::after{animation:none!important;tran
 body.sb .chstep button.on{background:#2a6f97}
 #modal .ok{color:#2b8a45;font-weight:700}
 #modal .bad{color:var(--bad);font-weight:700}
+/* v2: pictures of the working */
+.working{display:block;width:100%;max-width:360px;margin:6px auto}

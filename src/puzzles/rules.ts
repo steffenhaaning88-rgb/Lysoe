@@ -68,3 +68,17 @@ export function balloonLift(g: { bal: 'hak' | 'vol'; balStep?: number; tOut?: nu
   return g.bal === 'hak' ? s.hak * (g.balStep ?? 1) : Math.max(0, s.v * Math.floor((s.t - (g.tOut ?? 0)) / 10) * 100);
 }
 export const MAX_HAK = 12, BALLOON_SIZES = [2, 4, 6], MAX_AIR_TEMP = 100;
+
+/* ---------- chapter 4: balance on the raft ---------- */
+/** The box of gear is a quarter of the load. Where it stands: −1 left edge, 0 middle, 1 right edge. */
+export const RAFT_CRATE_SHARE = 0.25;
+/**
+ * Off-centre, the box tilts the raft. With little spare buoyancy (capacity − load) the raft tips over;
+ * with plenty to spare it only leans. In the middle it always floats level.
+ */
+export function raftTilt(capacity: number, load: number, pos: number): { deg: number; tips: boolean } {
+  if (!pos || capacity < load) return { deg: 0, tips: false };
+  const crate = load * RAFT_CRATE_SHARE, spare = capacity - load;
+  const tips = spare < crate;
+  return { deg: Math.sign(pos) * (tips ? 70 : Math.max(4, Math.min(18, (crate / (spare + crate)) * 24))), tips };
+}

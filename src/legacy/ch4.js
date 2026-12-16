@@ -106,21 +106,22 @@ function renderInsul(){
  openModal('insul',`<h2>${tr('Polarhytten')}</h2><p>${tr('Vælg op til')} ${g.pMax} ${tr('lag til væggene. Hvert lag holder på varmen.')} ${tr('Ovnen giver 10 grader.')}</p>
  <div class="row">${LAYERS.map(([k,n,v],i)=>`<button data-act="ilayer" data-i="${i}" class="${ins.sel.includes(i)?'on':''}" style="${ins.sel.includes(i)?'background:#2d7dd2;color:#fff':''}">${tr(n)} (+${v})</button>`).join('')}</div>
  <svg viewBox="0 0 300 170" style="width:100%;max-width:420px;margin-top:8px"><rect x="0" y="0" width="300" height="170" rx="12" fill="#dcecf6"/><text x="10" y="18" font-size="12" fill="#1d5c88">${tr('Ude')}: ${fmt(g.pOut)} °C ❄</text><rect x="40" y="26" width="220" height="134" fill="#fff3df"/>${ins.sel.map((i,k)=>`<rect x="${46+k*13}" y="${32+k*13}" width="${208-k*26}" height="${122-k*26}" fill="none" stroke="${['#a8733f','#ffffff','#5b8f45','#d9cfbd'][i]}" stroke-width="11"/>`).join('')}<rect x="132" y="118" width="36" height="26" rx="4" fill="#5a5f66"/><circle cx="150" cy="131" r="7" fill="#e8833a"/><text x="150" y="98" text-anchor="middle" font-size="26" font-weight="700" fill="${inside>=15?'#e8833a':'#2d7dd2'}">${fmt(inside)} °C</text></svg>
- <div class="eq" style="font-size:20px">${eq}</div><p id="imsg" style="font-weight:700;min-height:1.4em"></p>
+ <div class="eq" style="font-size:20px">${eq}</div>${WK.numberLine(g.pOut,[{v:10,label:'+10',col:'#e8833a'}].concat(ins.sel.map(i=>({v:LAYERS[i][2],label:'+'+LAYERS[i][2]}))),' °C')}<p id="imsg" style="font-weight:700;min-height:1.4em"></p>
  <div class="acts"><button data-act="close">${tr('Luk')}</button><button class="pri" data-act="ibuild" ${inside>=15?'':'disabled'}>${tr('Byg polarhytten')}</button></div>`);
 }
 /* ---------- flåden ---------- */
 let raft=null;
 function openRaft(){
  if(S.raft){say('Ingrid','Iskernen ligger trygt i islageret. Bobler af luft fra for længe siden er fanget i isen.');return;}
- const r=G().raft;raft=raft||{logs:0,pum:0,phase:'idle',t:0};raft.phase='idle';raft.t=0;
+ const r=G().raft;raft=raft||{logs:0,pum:0,phase:'idle',t:0,pos:-1};if(raft.pos==null)raft.pos=-1;raft.phase='idle';raft.t=0;
  openModal('raft',`<h2>${tr('Flåden')}</h2><p>${tr('Holdet og udstyret vejer')} <b>${r.load} kg</b>. ${tr('Hver stamme bærer')} <b>${r.cap} kg</b>.${r.pumice?` ${tr('Pimpstensblokke bærer 8 kg hver.')} ${tr('Der er højst plads til')} ${r.maxLogs} ${tr('stammer')}.`:''} ${tr('Du har')} ${S.inv.stamme} ${tr('stammer')}.</p>
  <canvas id="raftcv" class="pz" style="height:220px"></canvas>
  <div class="stepper"><span style="min-width:110px">${IC.stamme} ${tr('Stammer')}</span><button data-act="rlog" data-d="-1">−</button><output>${raft.logs}</output><button data-act="rlog" data-d="1">+</button></div>
  ${r.pumice?`<div class="stepper"><span style="min-width:110px">${tr('Pimpsten')}</span><button data-act="rpum" data-d="-1">−</button><output>${raft.pum}</output><button data-act="rpum" data-d="1">+</button></div>`:''}
- <div class="eq" style="font-size:19px">${S.grade>=3?`${raft.logs} × ${r.cap}${r.pumice?` + ${raft.pum} × 8`:''} = ${raft.logs*r.cap+raft.pum*8} kg`:''}</div>
+ <div class="stepper"><span style="min-width:110px">${tr('Kassen')}</span><div class="seg">${[[-1,'Venstre'],[0,'Midten'],[1,'Højre']].map(([v,n])=>`<button class="sm ${raft.pos===v?'on':''}" data-act="rpos" data-v="${v}">${tr(n)}</button>`).join('')}</div></div>
+ <div class="eq" style="font-size:19px">${S.grade>=3?`${raft.logs} × ${r.cap}${r.pumice?` + ${raft.pum} × 8`:''} = ${raft.logs*r.cap+raft.pum*8} kg`:''}</div>${raft.logs?WK.groups(raft.logs,r.cap,{unit:'kg',col:'#9b6a3c',label:S.grade===2?Array(raft.logs).fill(r.cap).join(' + ')+` = ${raft.logs*r.cap} kg`:`${raft.logs} × ${r.cap} = ${raft.logs*r.cap} kg`}):''}
  <p id="rfmsg" style="font-weight:700;min-height:1.4em"></p><div class="acts"><button data-act="close">${tr('Luk')}</button><button class="pri" data-act="rafttest" ${raft.logs<1||raft.logs>S.inv.stamme?'disabled':''}>${tr('Sæt flåden i vandet')}</button></div>`);
- modalDraw=drawRaft;modalTick=dt=>{if(raft.phase!=='idle')raft.t+=dt;if(raft.phase==='go'&&raft.t>2.4){raft.phase='done';raftDone();}if(raft.phase==='sink'&&raft.t>2){raft.phase='idle';raft.t=0;}};
+ modalDraw=drawRaft;modalTick=dt=>{if(raft.phase!=='idle')raft.t+=dt;if(raft.phase==='go'&&raft.t>2.4){raft.phase='done';raftDone();}if(raft.phase==='sink'&&raft.t>2){raft.phase='idle';raft.t=0;}if(raft.phase==='tip'&&raft.t>2.6){raft.phase='idle';raft.t=0;}};
 }
 function drawRaft(){
  const cv=$('#raftcv');if(!cv||!raft)return;const dp=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==Math.round(w*dp)){cv.width=Math.round(w*dp);cv.height=Math.round(h*dp);}
@@ -128,19 +129,21 @@ function drawRaft(){
  c.fillStyle='#eef4f8';c.beginPath();c.moveTo(w*.55,h*.55);c.lineTo(w*.75,h*.1);c.lineTo(w,h*.25);c.lineTo(w,h*.55);c.fill();
  const wl=h*.6;const cap=raft.logs*r.cap+raft.pum*8,ratio=cap?r.load/cap:2;
  let x=w*.25,sinkY=0;if(raft.phase==='go')x+=raft.t*w*.12;if(raft.phase==='sink')sinkY=raft.t*40;
- const sub=clamp(ratio,0,1.3)*14+sinkY;
+ const sub=clamp(ratio,0,1.3)*14+sinkY+(raft.phase==='tip'?Math.min(1,raft.t)*30:0);
+ const tl=R.raftTilt(cap,r.load,raft.pos),tilt=raft.phase==='tip'?tl.deg*Math.min(1,raft.t*1.4):raft.phase==='go'?tl.deg:tl.deg*.35; // v2: an off-centre box makes the raft lean – or tip over
  c.fillStyle='#4aa8d8';c.fillRect(0,wl,w,h-wl);
- const n=Math.max(1,raft.logs),R=Math.min(15,(w*.5)/n/2),rw=n*R*2;c.save();c.translate(x,wl-R*.6+sub);
- for(let i=0;i<raft.logs;i++){const cx=-rw/2+R+i*R*2;c.fillStyle='#8b5a2b';c.beginPath();c.arc(cx,0,R,0,7);c.fill();c.fillStyle='#d9a86a';c.beginPath();c.arc(cx,0,R*.72,0,7);c.fill();c.strokeStyle='#a8733f';c.lineWidth=1.5;c.beginPath();c.arc(cx,0,R*.4,0,7);c.stroke();}
- for(let i=0;i<raft.pum;i++){c.fillStyle='#e4ddd2';c.strokeStyle='#9c958c';c.beginPath();c.roundRect(-rw/2+i*20,-R-14,18,14,3);c.fill();c.stroke();}
- c.save();c.translate(-30,-R-80);c.scale(1.5,1.5);drawPerson(c,S.color,'#1f2a2e',1,0,0);c.restore();c.fillStyle='#5a5f66';c.fillRect(14,-R-26,22,20);c.restore();
+ const n=Math.max(1,raft.logs),RR=Math.min(15,(w*.5)/n/2),rw=n*RR*2;c.save();c.translate(x,wl-RR*.6+sub);c.rotate(tilt*Math.PI/180);
+ for(let i=0;i<raft.logs;i++){const cx=-rw/2+RR+i*RR*2;c.fillStyle='#8b5a2b';c.beginPath();c.arc(cx,0,RR,0,7);c.fill();c.fillStyle='#d9a86a';c.beginPath();c.arc(cx,0,RR*.72,0,7);c.fill();c.strokeStyle='#a8733f';c.lineWidth=1.5;c.beginPath();c.arc(cx,0,RR*.4,0,7);c.stroke();}
+ for(let i=0;i<raft.pum;i++){c.fillStyle='#e4ddd2';c.strokeStyle='#9c958c';c.beginPath();c.roundRect(-rw/2+i*20,-RR-14,18,14,3);c.fill();c.stroke();}
+ c.save();c.translate(-30-raft.pos*14,-RR-80);c.scale(1.5,1.5);drawPerson(c,S.color,'#1f2a2e',1,0,0);c.restore();const bx=raft.pos*Math.max(0,rw/2-16)-11;c.fillStyle='#5a5f66';c.fillRect(bx,-RR-26,22,20);c.strokeStyle='#1f2a2e';c.lineWidth=1.5;c.strokeRect(bx,-RR-26,22,20);c.restore();
  c.fillStyle='rgba(74,168,216,.55)';c.fillRect(0,wl,w,h-wl);c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=2;c.beginPath();for(let X=0;X<w;X+=20){c.moveTo(X,wl+Math.sin(tNow*2+X)*2);c.lineTo(X+10,wl+Math.sin(tNow*2+X+1)*2);}c.stroke();
  if(S.grade>=3){label(c,`${tr('Last')}: ${r.load} kg`,x,30,14);label(c,`${tr('Flåden bærer')}: ${cap} kg`,x,50,14);}
 }
 function raftTest(){
  const r=G().raft,cap=R.raftCapacity(raft.logs,raft.pum,r.cap);if(raft.logs>S.inv.stamme){$('#rfmsg').textContent=tr('Du har ikke nok stammer.');return;}
  if(r.maxLogs&&raft.logs>r.maxLogs){$('#rfmsg').textContent=`${tr('Der er kun plads til')} ${r.maxLogs} ${tr('stammer på flåden.')}`;return;}
- raft.t=0;if(cap>=r.load){raft.phase='go';sfx('splash');const minLogs=Math.ceil(r.load/r.cap);skill('opdrift',r.pumice?true:raft.logs===minLogs);if(!r.pumice&&raft.logs===minLogs)stars('raft','Præcis nok stammer til flåden');$('#rfmsg').textContent=tr('Den flyder! Af sted over søen …');}
+ raft.t=0;const tl=R.raftTilt(cap,r.load,raft.pos);if(cap>=r.load&&tl.tips){raft.phase='tip';sfx('splash');skill('opdrift',false);$('#rfmsg').textContent=tr('Flåden vippede rundt! Kassen står helt ude i siden. Flyt den ind på midten – eller giv flåden mere opdrift.');return;}
+ if(cap>=r.load){raft.phase='go';sfx('splash');const minLogs=Math.ceil(r.load/r.cap);skill('opdrift',r.pumice?true:raft.logs===minLogs);if(!r.pumice&&raft.logs===minLogs)stars('raft','Præcis nok stammer til flåden');$('#rfmsg').textContent=tr('Den flyder! Af sted over søen …');}
  else{raft.phase='sink';sfx('splash');skill('opdrift',false);$('#rfmsg').textContent=`${tr('Plask! Flåden kan kun bære')} ${cap} kg, ${tr('men lasten vejer')} ${r.load} kg.`;}
 }
 function raftDone(){const r=G().raft;S.inv.stamme-=raft.logs;S.raft=true;
@@ -151,4 +154,4 @@ Object.assign(ACT_EXTRA,{tpick:b=>tempPick(+b.dataset.k),tdiff:b=>{S.tdiff=Math.
  ibuild:()=>{const g=G(),sum=ins.sel.reduce((a,i)=>a+LAYERS[i][2],0),inside=g.pOut+10+sum;if(inside<15)return;const e=ins.e;e.built=true;rebuildGrid();
   const eq=`${fmt(g.pOut)} + 10${ins.sel.map(i=>' + '+LAYERS[i][2]).join('')} = ${fmt(inside)} °C`;skill('isolering',true);closeModal();sfx('win');burst(e.x+1,e.y+1,'#ffffff',20,2);
   say('Malik',`Polarhytten er varm og lun: ${fmt(inside)} grader inde! Her kan vi sove, når vi arbejder ved gletsjeren.`);S.insEq=eq;checkMission();},
- rlog:b=>{raft.logs=Math.max(0,raft.logs+(+b.dataset.d));openRaft();},rpum:b=>{raft.pum=clamp(raft.pum+(+b.dataset.d),0,R.MAX_PUMICE);openRaft();},rafttest:()=>raftTest()});
+ rlog:b=>{raft.logs=Math.max(0,raft.logs+(+b.dataset.d));openRaft();},rpos:b=>{raft.pos=+b.dataset.v;raft.phase='idle';openRaft();},rpum:b=>{raft.pum=clamp(raft.pum+(+b.dataset.d),0,R.MAX_PUMICE);openRaft();},rafttest:()=>raftTest()});

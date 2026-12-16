@@ -211,14 +211,15 @@ function bridgeDraw(){
  B.pillars.forEach(p=>{const pg=c.createLinearGradient(X(p)-9,0,X(p)+9,0);pg.addColorStop(0,'#b7bcc2');pg.addColorStop(1,'#6d7278');c.fillStyle=pg;c.fillRect(X(p)-9,deck+8,18,h-deck-22);c.strokeStyle='#4a4f55';c.lineWidth=1.5;c.strokeRect(X(p)-9,deck+8,18,h-deck-22);
   for(let y=deck+20;y<h-20;y+=14){c.beginPath();c.moveTo(X(p)-9,y);c.lineTo(X(p)+9,y);c.stroke();}});
  sp.forEach((s,i)=>{const x1=X(s[0]),x2=X(s[1]),br=B.braces.includes(s.join('-')),r=u.cols[i];
-  const sag=u.fail===i?u.sag*40:0;const col=r==null?'#d9a86a':r<=.7?'#3fae5a':r<=1?'#f2c230':'#e5533d';
+  const on=u.cart>=s[0]&&u.cart<=s[1],tt=on?(u.cart-s[0])/(s[1]-s[0]):0,live=on&&r!=null?Math.min(1.3,r)*10*Math.sin(Math.PI*tt):0; // v2: the deck bends under the cart – more when the piece is close to its limit
+  const sag=u.fail===i?u.sag*40:live;if(on)u.dip=4*sag*tt*(1-tt);const col=r==null?'#d9a86a':r<=.7?'#3fae5a':r<=1?'#f2c230':'#e5533d';
   c.fillStyle=col;c.strokeStyle='#6b4423';c.lineWidth=2;c.beginPath();c.moveTo(x1,deck);c.quadraticCurveTo((x1+x2)/2,deck+sag*2,x2,deck);c.lineTo(x2,deck+10);c.quadraticCurveTo((x1+x2)/2,deck+10+sag*2,x1,deck+10);c.closePath();c.fill();c.stroke();
   if(r!=null&&r>.7&&r<=1){c.strokeStyle='rgba(0,0,0,.35)';for(let x=x1+6;x<x2-4;x+=10){c.beginPath();c.moveTo(x,deck+9);c.lineTo(x+5,deck+1);c.stroke();}}
   if(r!=null&&r>1){c.strokeStyle='#1f2a2e';c.lineWidth=2;c.beginPath();const mx=(x1+x2)/2;c.moveTo(mx-8,deck+sag*1.6);c.lineTo(mx-2,deck+8+sag*1.6);c.lineTo(mx+4,deck+sag*1.6);c.lineTo(mx+9,deck+8+sag*1.6);c.stroke();}
   if(br){c.strokeStyle='#8b5a2b';c.lineWidth=4;const mx=(x1+x2)/2,dy=Math.min(60,(x2-x1)*.35);c.beginPath();c.moveTo(x1,deck+10);c.lineTo(mx,deck+10+dy);c.lineTo(x2,deck+10);c.moveTo(mx,deck+10);c.lineTo(mx,deck+10+dy);c.stroke();}
   if(S.grade>=4){const cap=Math.round(capOf(s[0],s[1],br)),L=s[1]-s[0];label(c,S.grade===5?`${g.base} ÷ ${L}${br?' × 2':''} = ${cap} kg`:`${tr('bærer')} ${cap} kg`,(x1+x2)/2,deck-14,13);}
  });
- if(u.cart>-1){const cx=X(u.cart),cy=deck-18+u.cy;c.fillStyle='#8b5a2b';c.beginPath();c.roundRect(cx-22,cy-14,40,18,3);c.fill();blob(c,cx-10,cy-16,7,'#6d7278','#b7bcc2');blob(c,cx+2,cy-18,8,'#6d7278','#b7bcc2');blob(c,cx+12,cy-15,6,'#6d7278','#b7bcc2');
+ if(u.cart>-1){const cx=X(u.cart),cy=deck-18+u.cy+(u.fail<0?(u.dip||0):0);u.dip=0;c.fillStyle='#8b5a2b';c.beginPath();c.roundRect(cx-22,cy-14,40,18,3);c.fill();blob(c,cx-10,cy-16,7,'#6d7278','#b7bcc2');blob(c,cx+2,cy-18,8,'#6d7278','#b7bcc2');blob(c,cx+12,cy-15,6,'#6d7278','#b7bcc2');
   c.fillStyle='#1f2a2e';c.beginPath();c.arc(cx+12,cy+8,8,0,7);c.fill();c.strokeStyle='#8b5a2b';c.lineWidth=3;c.beginPath();c.moveTo(cx-22,cy-6);c.lineTo(cx-36,cy+4);c.stroke();
   if(u.phase==='roll'&&u.fail<0){c.fillStyle='rgba(242,194,48,.95)';c.beginPath();c.moveTo(cx-6,cy-60);c.lineTo(cx+6,cy-60);c.lineTo(cx+6,cy-44);c.lineTo(cx+12,cy-44);c.lineTo(cx,cy-32);c.lineTo(cx-12,cy-44);c.lineTo(cx-6,cy-44);c.fill();}
   if(S.grade>=3)label(c,g.W+' kg',cx,cy-66,13);}
