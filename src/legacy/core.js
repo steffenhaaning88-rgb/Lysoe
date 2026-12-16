@@ -1,6 +1,6 @@
 'use strict';
 /* Lysø – kerne: tilstand, regler, input, opdatering, tegning, HUD, gem. */
-const DAY=300,DUSK=240,TIDE_P=150,TEAM=4;
+const TEAM=4; // DAY, DUSK, TIDE_P: src/engine/time.ts
 const fmt=n=>String(n).replace('-','−');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COLORS=['#e8833a','#2d7dd2','#8e44ad','#2b9348','#d62839'];
@@ -57,9 +57,9 @@ function save(){if(demo)return;saveGame(S);}          // v2: versioned saves, se
 function loadSave(){const s=loadGame();return s&&s.v===2?s:null;}
 
 /* ---------- regler for felter ---------- */
-const tideVal=()=>.5+.5*Math.sin(2*Math.PI*S.gt/TIDE_P+Math.PI);
-const tideRising=()=>Math.cos(2*Math.PI*S.gt/TIDE_P+Math.PI)>0;
-const flooded=i=>ter[i]===T.TIDAL&&depth[i]>1-tideVal()*1.1;
+const tideVal=()=>tideAt(S.gt);          // v2: rules in src/engine/time.ts
+const tideRising=()=>tideRisingAt(S.gt);
+const flooded=i=>floodedAt(i,tideVal());
 const entAt=(x,y)=>{const n=entGrid[I(x,y)];return n>=0?S.ents[n]:null;};
 const isOpen=(x,y)=>S.open.includes(reg[I(x,y)]);
 function walkable(x,y){
@@ -238,7 +238,8 @@ addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 let camX=0,camY=0,TS=48,dpr=1,vw=0,vh=0,hover=null;
 const cv=$('#cv'),ctx=cv.getContext('2d'),lightCv=document.createElement('canvas'),lctx=lightCv.getContext('2d');
-function resize(){dpr=Math.min(2,devicePixelRatio||1);vw=innerWidth;vh=innerHeight;cv.width=vw*dpr;cv.height=vh*dpr;cv.style.width=vw+'px';cv.style.height=vh+'px';lightCv.width=Math.ceil(vw/2);lightCv.height=Math.ceil(vh/2);TS=Math.min(vw,vh)<600?40:52;}
+let maxDpr=2,frameDt=1/60; // v2: lowered to 1 on slow devices (see QualityGovernor); real time of the last frame
+function resize(){dpr=Math.min(maxDpr,devicePixelRatio||1);vw=innerWidth;vh=innerHeight;cv.width=vw*dpr;cv.height=vh*dpr;cv.style.width=vw+'px';cv.style.height=vh+'px';lightCv.width=Math.ceil(vw/2);lightCv.height=Math.ceil(vh/2);TS=Math.min(vw,vh)<600?40:52;}
 addEventListener('resize',resize);resize();
 function tileAt(e){return{x:Math.floor((e.clientX+camX)/TS),y:Math.floor((e.clientY+camY)/TS)};}
 cv.addEventListener('pointerdown',e=>{
@@ -271,14 +272,7 @@ function tap(x,y){
  else if(ter[I(x,y)]===T.RIVER)say('Pip','Åen er for bred til at hoppe over. Vi skal have en bro – kig efter skiltet.');
 }
 function near(en){return en.tiles.some(([x,y])=>Math.hypot(S.px-(x+.5),S.py-(y+.5))<1.3);}
-function bfs(goal){
- const sx=Math.floor(S.px),sy=Math.floor(S.py),st=I(sx,sy);if(goal.has(st))return[];
- const prev=new Int32Array(W*H).fill(-2);prev[st]=-1;const q=[st];let qi=0;
- while(qi<q.length){const c=q[qi++];const cx=c%W,cy=(c/W)|0;
-  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+dx,ny=cy+dy;if(!inMap(nx,ny))continue;const n=I(nx,ny);if(prev[n]!==-2||!walkable(nx,ny))continue;
-   prev[n]=c;if(goal.has(n)){const p=[];let k=n;while(k!==st){p.unshift(k);k=prev[k];}return p;}q.push(n);}}
- return null;
-}
+function bfs(goal){return findPath(I(Math.floor(S.px),Math.floor(S.py)),goal,walkable);} // v2: src/engine/path.ts
 function interactNear(){
  let best=null,bd=9;
  for(let y=Math.floor(S.py)-2;y<=Math.floor(S.py)+2;y++)for(let x=Math.floor(S.px)-2;x<=Math.floor(S.px)+2;x++){const en=entityAt(x,y);if(!en)continue;
@@ -378,7 +372,7 @@ function render(){
     ctx.beginPath();ctx.moveTo(X+TS*.2+ox,Y+oy);ctx.quadraticCurveTo(X+TS*.4+ox,Y+oy-4,X+TS*.6+ox,Y+oy);ctx.stroke();}}}
  }
  // skyggen af skyer
- clouds.forEach(c=>{c.x+=c.v*.016;if(c.x>W+8)c.x=-8;const X=c.x*TS-camX,Y=c.y*TS-camY;ctx.fillStyle='rgba(20,40,60,.07)';ctx.beginPath();ctx.ellipse(X,Y,c.s*TS,c.s*TS*.55,0,0,7);ctx.ellipse(X+c.s*TS*.7,Y+TS*.4,c.s*TS*.6,c.s*TS*.4,0,0,7);ctx.fill();});
+ clouds.forEach(c=>{c.x+=c.v*frameDt;if(c.x>W+8)c.x=-8;const X=c.x*TS-camX,Y=c.y*TS-camY;ctx.fillStyle='rgba(20,40,60,.07)';ctx.beginPath();ctx.ellipse(X,Y,c.s*TS,c.s*TS*.55,0,0,7);ctx.ellipse(X+c.s*TS*.7,Y+TS*.4,c.s*TS*.6,c.s*TS*.4,0,0,7);ctx.fill();});
  // flade ting
  S.ents.forEach(e=>{const K=KINDS[e.k];if(K.flat&&!e.hidden&&isOpen(e.x,e.y))K.draw(e);});
  // ting og figurer sorteret efter y
@@ -405,7 +399,7 @@ function render(){
  // tåge
  const fs=(1+Math.sin(tNow*.5)*.01);for(const f of fogChunks){const X=f.cx*TS-camX,Y=f.cy*TS-camY,S2=CH*TS;if(X>vw||Y>vh||X+S2<0||Y+S2<0)continue;ctx.drawImage(f.c,X,Y,S2*fs,S2*fs);}
  // fugle og skyer
- birds.forEach(b=>{b.x+=b.v*.016;if(b.x>W+4){b.x=-4;b.y=hash(Math.floor(tNow),b.p*10,1)*H;}const X=b.x*TS-camX,Y=b.y*TS-camY+Math.sin(tNow+b.p)*10;if(X<-20||X>vw+20)return;const f=Math.sin(tNow*8+b.p)*5;
+ birds.forEach(b=>{b.x+=b.v*frameDt;if(b.x>W+4){b.x=-4;b.y=hash(Math.floor(tNow),b.p*10,1)*H;}const X=b.x*TS-camX,Y=b.y*TS-camY+Math.sin(tNow+b.p)*10;if(X<-20||X>vw+20)return;const f=Math.sin(tNow*8+b.p)*5;
   ctx.strokeStyle='#1f2a2e';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X-8,Y-f);ctx.quadraticCurveTo(X-4,Y-4,X,Y);ctx.quadraticCurveTo(X+4,Y-4,X+8,Y-f);ctx.stroke();});
  clouds.forEach(c=>{const X=c.x*TS-camX-TS*2.5,Y=c.y*TS-camY-TS*3.2;if(X<-c.s*TS*2||X>vw+c.s*TS*2)return;ctx.fillStyle='rgba(255,255,255,.14)';ctx.beginPath();ctx.ellipse(X,Y,c.s*TS,c.s*TS*.5,0,0,7);ctx.ellipse(X+c.s*TS*.7,Y+TS*.3,c.s*TS*.6,c.s*TS*.35,0,0,7);ctx.fill();});
  // byggeforhåndsvisning
@@ -415,7 +409,7 @@ function render(){
   if(S.grade>=3&&B.size){ctx.font='bold 17px sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#1f2a2e';ctx.fillStyle='#fff';
    ctx.strokeText(r.w,(r.x+r.w/2)*TS-camX,r.y*TS-camY-8);ctx.fillText(r.w,(r.x+r.w/2)*TS-camX,r.y*TS-camY-8);ctx.strokeText(r.h,r.x*TS-camX-14,(r.y+r.h/2)*TS-camY+6);ctx.fillText(r.h,r.x*TS-camX-14,(r.y+r.h/2)*TS-camY+6);}}
  else if(build&&hover){ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=2;ctx.strokeRect(hover.x*TS-camX,hover.y*TS-camY,TS,TS);}
- floaters=floaters.filter(f=>(f.t+=1/60)<1.6);floaters.forEach(f=>{ctx.globalAlpha=1-f.t/1.6;ctx.font='bold 19px "Trebuchet MS",sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#1f2a2e';ctx.fillStyle='#fff';
+ floaters=floaters.filter(f=>(f.t+=frameDt)<1.6);floaters.forEach(f=>{ctx.globalAlpha=1-f.t/1.6;ctx.font='bold 19px "Trebuchet MS",sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#1f2a2e';ctx.fillStyle='#fff';
   const x=f.x*TS-camX,y=f.y*TS-camY-f.t*40;ctx.strokeText(f.txt,x,y);ctx.fillText(f.txt,x,y);ctx.globalAlpha=1;});
  // dagens farver og nattens lys
  const d=S.dayT;

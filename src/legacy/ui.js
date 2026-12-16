@@ -75,7 +75,9 @@ function startGame(s,fresh){
  save();
 }
 let last=performance.now();
-function loop(ts){const dt=Math.min(.05,(ts-last)/1000);last=ts;if(S){update(dt);render();if(!demo){hudT+=dt;if(hudT>.15){hudT=0;hud();}}}requestAnimationFrame(loop);}
+// v2: fixed 1/60 s game steps that follow real time (src/engine/loop.ts) – slow devices no longer slow the game down
+const clock=new FixedClock(),quality=new QualityGovernor(()=>{maxDpr=1;resize();terrainGL.setResolution(1);});
+function loop(ts){const real=Math.max(0,(ts-last)/1000);last=ts;frameDt=Math.min(.25,real);if(S){clock.advance(real,update);quality.sample(clock.frameTime,frameDt);render();if(!demo){hudT+=frameDt;if(hudT>.15){hudT=0;hud();}}}requestAnimationFrame(loop);}
 if(!terrainGL.ready)buildTerrain();showStart();requestAnimationFrame(loop);
 window.__lyso={get S(){return S},walkable,bfs,ter,T,W,H,BX,BY,isEast,buildable,ACT,tap,G,sleep,interact,entityAt,E,addEnt,setPos:(x,y)=>{S.px=x;S.py=y;},tideVal,reg,MIS,CON,checkMission,get DOCK(){return DOCK},get BAL(){return BAL},get TARGETS(){return typeof TARGETS!=="undefined"?TARGETS:null}};
 

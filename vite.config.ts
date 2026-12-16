@@ -13,6 +13,9 @@ const LEGACY_IMPORTS = [
   "import { $, W, H, clamp, I, inMap, hash, vnoise, T, WATER, ter, depth, elev, reg, GL, VO, LK, riverX, isEast, regionOf, CAMP, BY, BX, POS, clearArea, NOOBJ, genObjs } from '/src/world/island.ts';",
   "import { saveGame, loadGame, wipeGame } from '/src/engine/save.ts';",
   "import { terrainGL } from '/src/render/bridge.ts';",
+  "import { FixedClock, QualityGovernor } from '/src/engine/loop.ts';",
+  "import { DAY, DUSK, TIDE_P, tideAt, tideRisingAt, floodedAt } from '/src/engine/time.ts';",
+  "import { findPath } from '/src/engine/path.ts';",
 ];
 const ID = 'virtual:lysoe-legacy';
 

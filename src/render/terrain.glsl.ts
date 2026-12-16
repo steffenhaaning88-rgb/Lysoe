@@ -18,6 +18,7 @@ out vec4 finalColor;
 
 uniform sampler2D uType;   // nearest: R = terrain type
 uniform sampler2D uField;  // linear:  R = lake/river, G = sea level field, B = elevation, A = distance from land
+uniform sampler2D uSolid;  // linear:  R = 1 where you cannot walk (lava, crater, ice, cliff)
 
 uniform vec2  uCam;        // camera top-left in CSS px
 uniform vec2  uView;       // viewport size in CSS px
@@ -45,6 +46,24 @@ vec2 warpOf(vec2 q){
 int typeAt(vec2 p){
   vec2 c = clamp(floor(p), vec2(0.0), uMapSize - 1.0);
   return int(texture(uType, (c + 0.5) / uMapSize).r * 255.0 + 0.5);
+}
+// tiles you cannot walk on; their borders must stay where the game's rules put them
+bool solid(int t){ return t == LAVA || t == CRATER || t == ICE || t == CLIFF; }
+// land type at q: freely warped between walkable types, only lightly warped across a walk/no-walk border
+int landAt(vec2 q){
+  vec2 w = warpOf(q);
+  int t = typeAt(q + w);
+  // the smooth mask's 0.5 contour runs along the real tile edges, with rounded corners and a little wobble
+  bool want = texture(uSolid, q / uMapSize).r + (vn(q * 3.1) - 0.5) * 0.3 > 0.5;
+  if (solid(t) == want) return t;
+  int t0 = typeAt(q);
+  if (solid(t0) == want) return t0;
+  for (int k = 0; k < 4; k++) {
+    float a = float(k) * 1.5708;
+    int t1 = typeAt(q + vec2(cos(a), sin(a)) * 0.6);
+    if (solid(t1) == want) return t1;
+  }
+  return t0;
 }
 vec4 fieldAt(vec2 p){ return texture(uField, p / uMapSize); }
 float seaLevel(vec4 f){ return f.g * 3.0 - 1.5; }
@@ -101,14 +120,13 @@ void main(){
   }
 
   // organic boundaries between land types: look the type up at a noise-warped position
-  vec2 warp = warpOf(p);
   vec3 land = vec3(0.0);
-  int tc = typeAt(p + warp);
+  int tc = landAt(p);
   for (int i = 0; i < 4; i++) {                      // 2x2 supersampling = smooth edges
     float fi = float(i);
     vec2 o = (vec2(mod(fi, 2.0), floor(fi / 2.0)) - 0.5) * 0.5 * px;
-    vec2 q = p + o; vec2 w = warpOf(q);
-    int t = typeAt(q + w);
+    vec2 q = p + o;
+    int t = landAt(q);
     land += details(t, q, landColor(t, q));
   }
   land *= 0.25;

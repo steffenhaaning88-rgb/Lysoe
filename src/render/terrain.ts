@@ -14,6 +14,7 @@ export class TerrainRenderer {
   private mesh!: Mesh<Geometry, Shader>;
   private typeSrc!: BufferImageSource;
   private fieldSrc!: BufferImageSource;
+  private solidSrc!: BufferImageSource;
   private size = { w: 0, h: 0 };
 
   private constructor(app: Application) { this.app = app; }
@@ -39,6 +40,7 @@ export class TerrainRenderer {
   private build(): void {
     this.typeSrc = new BufferImageSource({ resource: new Uint8Array(W * H * 4), width: W, height: H, format: 'rgba8unorm', alphaMode: 'no-premultiply-alpha', scaleMode: 'nearest' });
     this.fieldSrc = new BufferImageSource({ resource: new Uint8Array(W * H * 4), width: W, height: H, format: 'rgba8unorm', alphaMode: 'no-premultiply-alpha', scaleMode: 'linear', addressMode: 'clamp-to-edge' });
+    this.solidSrc = new BufferImageSource({ resource: new Uint8Array(W * H * 4), width: W, height: H, format: 'rgba8unorm', alphaMode: 'no-premultiply-alpha', scaleMode: 'linear', addressMode: 'clamp-to-edge' });
     this.updateMap();
     const geometry = new Geometry({
       attributes: { aPosition: [0, 0, 1, 0, 1, 1, 0, 1], aUV: [0, 0, 1, 0, 1, 1, 0, 1] },
@@ -47,7 +49,7 @@ export class TerrainRenderer {
     const shader = new Shader({
       glProgram: GlProgram.from({ vertex, fragment, name: 'lysoe-terrain' }),
       resources: {
-        uType: this.typeSrc, uField: this.fieldSrc,
+        uType: this.typeSrc, uField: this.fieldSrc, uSolid: this.solidSrc,
         terrain: {
           uCam: { value: [0, 0], type: 'vec2<f32>' },
           uView: { value: [1, 1], type: 'vec2<f32>' },
@@ -65,7 +67,8 @@ export class TerrainRenderer {
 
   /** Re-uploads the terrain (call if a chapter changes tiles). */
   updateMap(): void {
-    const tp = this.typeSrc.resource as Uint8Array, fp = this.fieldSrc.resource as Uint8Array;
+    const tp = this.typeSrc.resource as Uint8Array, fp = this.fieldSrc.resource as Uint8Array, sp = this.solidSrc.resource as Uint8Array;
+    const solid = (t: number) => t === T.LAVA || t === T.CRATER || t === T.ICE || t === T.CLIFF;
     const isWater = (t: number) => t === T.SEA || t === T.LAKE || t === T.RIVER;
     // distance (in tiles, max 4) from each sea tile to the nearest land
     const dist = new Float32Array(W * H).fill(4);
@@ -82,6 +85,7 @@ export class TerrainRenderer {
     for (let i = 0; i < W * H; i++) {
       const t = ter[i], o = i * 4;
       tp[o] = t; tp[o + 3] = 255;
+      sp[o] = solid(t) ? 255 : 0; sp[o + 3] = 255;
       fp[o] = t === T.LAKE || t === T.RIVER ? 255 : 0;
       const sea = t === T.SEA ? 1 : t === T.TIDAL ? depth[i] : -1.5;   // matches flooded(): depth > 1 - tide*1.1
       fp[o + 1] = Math.round(((sea + 1.5) / 3) * 255);
@@ -90,6 +94,13 @@ export class TerrainRenderer {
     }
     this.typeSrc.update();
     this.fieldSrc.update();
+    this.solidSrc.update();
+  }
+
+  /** Lower the drawing resolution (slow devices). */
+  setResolution(r: number): void {
+    this.app.renderer.resolution = r;
+    this.size = { w: 0, h: 0 }; // forces a resize on the next draw
   }
 
   draw(a: DrawArgs): void {

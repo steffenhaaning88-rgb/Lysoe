@@ -62,6 +62,17 @@ async function run(lang) {
   await settle(800);
   console.log(`  renderer: ${await ev("terrainGL.ready?'WebGL terrain':'canvas fallback'")}`);
 
+  // --- game time must follow real time, however slow the drawing is ---
+  {
+    await ev('queue=[];nextSay();');
+    const g0 = await ev('S.gt'), t0 = Date.now();
+    await settle(4000);
+    const ratio = (await ev('S.gt') - g0) / ((Date.now() - t0) / 1000);
+    const fps = 1 / (await ev('clock.frameTime'));
+    if (ratio < 0.9 || ratio > 1.1) fail(lang, `game runs at ${ratio.toFixed(2)}× real speed (${fps.toFixed(0)} fps)`);
+    else console.log(`  ✓ game runs at ${ratio.toFixed(2)}× real speed while drawing ${fps.toFixed(0)} fps`);
+  }
+
   // --- mission 1 for real: walk to trees and chop three ---
   for (let n = 0; n < 3; n++) {
     const ok = await ev(`(()=>{const d=o=>Math.hypot(o.x-S.px,o.y-S.py);const t=S.objs.filter(o=>o.k==='tree'&&o.st===0&&isOpen(o.x,o.y)).sort((a,b)=>d(a)-d(b))[0];

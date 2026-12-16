@@ -9,4 +9,5 @@ export const terrainGL = {
   get ready() { return !!this.renderer; },
   draw(a: DrawArgs) { this.renderer?.draw(a); },
   updateMap() { this.renderer?.updateMap(); },
+  setResolution(r: number) { this.renderer?.setResolution(r); },
 };
